@@ -1,192 +1,133 @@
 # Incendios EDA Perú
 
-**Proyecto:** Diseño, implementación y despliegue de una arquitectura de software orientada a eventos para el monitoreo de puntos de calor satelitales y generación de alertas de riesgo de incendios forestales en el Perú.
+Proyecto académico de Arquitectura de Software (IS-488, UNSCH) para el monitoreo local de observaciones satelitales de puntos de calor, su evaluación experimental y la visualización geoespacial. Un punto de calor no confirma un incendio, y la evaluación implementada no es un modelo predictivo validado.
 
-**Estado:** Sprint 2 en desarrollo — incremento 06 funcional en entorno local; validación distribuida y despliegue pendientes.
+## Estado del Sprint 2
 
-**Curso:** Arquitectura de Software (IS-488)  
-**Institución:** Universidad Nacional de San Cristóbal de Huamanga (UNSCH)
+El incremento local está implementado y validado en PostgreSQL/PostGIS, RabbitMQ y Redis. Las pruebas automatizadas se ejecutaron el 27 de noviembre de 2026: Jest aprobó 22 pruebas y Pytest 37. Los resultados y límites se detallan en [ESTADO-SPRINT-2.md](ESTADO-SPRINT-2.md), [07-infraestructura](07-infraestructura/README.md), [08-pruebas](08-pruebas/README.md) y [09-validacion-atributos-calidad](09-validacion-atributos-calidad/README.md).
 
-## Objetivo
+```mermaid
+flowchart LR
+  F[Fuente demo o NASA FIRMS] --> A[FastAPI / ingesta]
+  A --> X[(RabbitMQ: incendios.eventos)]
+  X --> P[Consumidor persistencia]
+  X --> R[Consumidor procesamiento]
+  R --> N[Consumidor alertas]
+  P --> DB[(PostgreSQL + PostGIS)]
+  R --> DB
+  N --> DB
+  W[WebGIS React + MapLibre] --> A
+  A --> C[(Redis cache-aside)]
+  C --> DB
+```
 
-Diseñar una arquitectura orientada a eventos para recibir observaciones de
-puntos de calor satelitales, evaluarlas experimentalmente y apoyar el
-monitoreo geoespacial y la distribución de alertas. Una observación de punto
-de calor no se interpreta como confirmación de incendio.
+La API REST sirve consultas, autenticación y administración. RabbitMQ transporta los eventos `PuntoCalorDetectado`, `EvaluacionRiesgoCalculada` y `AlertaGenerada`; los efectos persistidos son idempotentes por identidad de evento. Redis acelera únicamente consultas de puntos de calor, con TTL configurable de 15 segundos. No almacena credenciales, JWT ni datos administrativos.
 
-## Alcance del Sprint 1
+## Tecnologías
 
-- Definición de actores, historias y requisitos.
-- Separación de seis módulos funcionales.
-- Diseño propuesto EDA, Clean Architecture y arquitectura hexagonal.
-- Vistas C4 editables en Mermaid.
-- Boilerplate Angular y TypeScript adaptado al dominio de incendios forestales,
-  con casos de uso, modelos, contratos de eventos, adaptadores simulados y
-  pruebas independientes de dominio.
-
-El Sprint 1 es la línea base histórica. El incremento 06 incorpora servicios Python/FastAPI, PostgreSQL/PostGIS y WebGIS React/MapLibre. NASA FIRMS real y RabbitMQ distribuido siguen pendientes de verificación.
-
-## Estilo arquitectónico y módulos funcionales
-
-La **Arquitectura Orientada a Eventos (EDA)** es el estilo principal. La
-comunicación entre productores y consumidores se realiza mediante un broker de eventos local en el incremento 06; RabbitMQ es el broker objetivo, todavía no validado, mientras que las consultas del WebGIS y la administración usan una
-API REST síncrona. Microservicios, arquitectura en capas, Clean Architecture y
-arquitectura hexagonal son enfoques complementarios; SOLID y los patrones son
-principios de diseño interno, no estilos arquitectónicos.
-
-La vista modular y el flujo de eventos se encuentran en
-[«Vista modular y flujo de eventos – EDA»](02-arquitectura-de-software/estilo-arquitectonico.md).
-
-1. **Gestión de Datos Satelitales:** incorporación, adaptación y validación de observaciones.
-2. **Gestión de Puntos de Calor:** registro, consulta y conservación de observaciones.
-3. **Evaluación Experimental del Riesgo:** aplicación de reglas versionadas y pendientes de validación.
-4. **Monitoreo Geoespacial:** consulta y visualización territorial.
-5. **Gestión de Alertas:** generación y distribución de notificaciones configuradas.
-6. **Administración del Sistema:** usuarios, permisos, parámetros y auditoría.
-
-RabbitMQ, PostgreSQL, PostGIS y FastAPI son infraestructura o tecnologías,
-no módulos funcionales. Los microservicios son una posible división de
-implementación.
-
-## Sprint 2 — implementación incremental
-
-| Área | Tecnología | Estado del incremento 06 |
-|---|---|---|
-| Fuente | CSV demo / NASA FIRMS | Demo verificada; adaptador real pendiente de prueba |
-| Backend | Python + FastAPI | Ejecutado localmente |
-| Eventos | Broker local / RabbitMQ | Publicación local verificada; RabbitMQ pendiente |
-| Datos | PostgreSQL 16 + PostGIS 3.7 | Conexión y consulta verificadas |
-| WebGIS | React + MapLibre GL JS | Visualización local reportada; NASA GIBS / OpenStreetMap |
-| API | OpenAPI / Swagger, JWT | Salud, autenticación, ingesta y consulta verificadas |
-| Pruebas | Pytest, Jest, k6 | Pytest final pendiente de evidencias; Jest y k6 pendientes |
-
-- [05 — Especificaciones SDD](05-especificaciones-sdd/README.md)
-- [06 — Implementación y ejecución local](06-implementacion/README.md)
-- [Trazabilidad](06-implementacion/TRAZABILIDAD.md)
-- [ADR: sustitución de Leaflet por MapLibre](06-implementacion/ADR-06-01-visualizacion.md)
-- [Cierre y evidencias del incremento 06](06-implementacion/CIERRE-06.md)
-- 07 — Infraestructura, 08 — Pruebas y 09 — Validación: pendientes de desarrollo.
-
-### Ejecución local del incremento 06
-
-| Servicio | Dirección |
+| Área | Tecnología |
 |---|---|
-| PostgreSQL/PostGIS | 127.0.0.1:5434 (5432 dentro del contenedor) |
-| Swagger | http://127.0.0.1:8001/docs |
-| WebGIS | http://127.0.0.1:5173 |
+| API y reglas | Python, FastAPI, Pydantic |
+| Eventos | RabbitMQ 4, AMQP, Pika |
+| Datos | PostgreSQL 16, PostGIS 3.7 |
+| Caché | Redis 7, cache-aside |
+| WebGIS | React 18, Vite, MapLibre GL JS |
+| Verificación | Jest, React Testing Library, Pytest, pytest-cov, Postman, k6 |
 
-Consultar el README del apartado 06 para configurar variables privadas y arrancar los servicios. El mapa de Blue Marble es de referencia; la consulta periódica no implica adquisición o predicción en tiempo real. La evaluación es experimental y no confirma incendios ni sustituye sistemas oficiales de emergencia.
-
-## Documentación
-
-### Análisis del sistema
-
-- [Actores](01-analisis-de-sistema/01-actores.md)
-- [Historias de usuario](01-analisis-de-sistema/02-historias-del-usuario.md)
-- [Requisitos funcionales](01-analisis-de-sistema/03-requisitos-funcionales.md)
-- [Atributos de calidad](01-analisis-de-sistema/04-atributos-de-calidad.md)
-- [Medición de atributos de calidad](01-analisis-de-sistema/medicion-atributos-calidad.md)
-- [Restricciones](01-analisis-de-sistema/05-restricciones.md)
-- [Drivers arquitectónicos](01-analisis-de-sistema/06-driver-arquitectónicos.md)
-- [Decisiones arquitectónicas](01-analisis-de-sistema/07_Desicion_Arquitectonica.md)
-- [Escenarios de calidad](01-analisis-de-sistema/08-escenarios-atributos-calidad.md)
-
-### Arquitectura y diseño
-
-- [Arquitectura inicial en capas](02-arquitectura-de-software/arquitectura-inicial.md)
-- [Estilo arquitectónico](02-arquitectura-de-software/estilo-arquitectonico.md)
-- [Componentes y módulos](02-arquitectura-de-software/componentes-arquitectonicos.md)
-- [Diseño interno](03-diseño-de-software/diseño-interno/diseño-interno-de-modulos.md)
-- [Principios SOLID](03-diseño-de-software/diseño-interno/principios-de-diseño.md)
-- [Patrones](03-diseño-de-software/diseño-interno/patrones-de-diseño.md)
-
-### Modelo C4
-
-- [C1 — Contexto](04-modelo-c4/Nivel1-DiagramadeContextodelSistema.md)
-- [C2 — Contenedores](04-modelo-c4/Nivel2-DiagramadeContenedores.md)
-- [C3 — Componentes](04-modelo-c4/Nivel3-Diagrama-de-Componentes.md)
-- [C4 — Código](04-modelo-c4/Nivel4-DiagramadeCodigo.md)
-- [Vista dinámica — Secuencia](04-modelo-c4/Vista-Dinamica-Secuencia.md)
-
-## Boilerplate del Sprint 1
-
-El [boilerplate adaptado](boilerplate-main/boilerplate-main) utiliza Angular y
-TypeScript para ilustrar la separación de responsabilidades y los patrones de
-diseño del proyecto. No reemplaza la arquitectura tecnológica propuesta.
+## Estructura relevante
 
 ```text
-Incendios-EDA-Peru/
-├── 01-analisis-de-sistema/
-├── 02-arquitectura-de-software/
-├── 03-diseño-de-software/
-├── 04-modelo-c4/
-├── boilerplate-main/
-│   └── boilerplate-main/
-│       └── src/app/
-│           ├── aplicacion/
-│           ├── dominio/
-│           ├── infraestructura/
-│           ├── presentacion/
-│           └── pruebas/
-├── imagen/
-├── README.md
-└── REVISION_ARQUITECTURA.md
+01-analisis-de-sistema/             Línea base de requisitos y escenarios
+05-especificaciones-sdd/            Criterios de aceptación
+06-implementacion/                  API, workers, WebGIS y contratos
+07-infraestructura/                 Compose, scripts, análisis y evidencias
+08-pruebas/                         Plan, matriz, Postman y coberturas
+09-validacion-atributos-calidad/    Escenarios k6 y matriz de calidad
+ESTADO-SPRINT-2.md                  Cumplimiento y pendientes
+GUIA-DEMO-SPRINT-2.md               Secuencia de exposición
 ```
 
-| Módulo | Alcance de la demostración local |
-| :--- | :--- |
-| M1. Gestión de Datos Satelitales | Fuente ficticia y caso de uso de ingesta. |
-| M2. Gestión de Puntos de Calor | Registro y consulta mediante repositorio en memoria. |
-| M3. Evaluación Experimental del Riesgo | Estrategia de ensayo con resultado `NO_EVALUADO`. |
-| M4. Monitoreo Geoespacial | Consulta y tabla local; mapa pendiente. |
-| M5. Gestión de Alertas | Contrato y notificador simulado; sin notificaciones externas. |
-| M6. Administración del Sistema | Alcance declarado; autenticación y permisos pendientes. |
+## Ejecución local
 
-El ejemplo publica `PuntoCalorDetectado` en un broker en memoria. Los
-suscriptores registran y procesan la observación; la evaluación publica
-`EvaluacionRiesgoCalculada` con estado `NO_EVALUADO`. El contrato
-`AlertaGenerada` se utiliza únicamente en pruebas explícitas. No existen
-reglas de riesgo validadas, persistencia durable ni alertas reales.
-
-### Ejecución local en Visual Studio Code
-
-Requisitos: Node.js 22 y npm. Desde la raíz del repositorio, ejecutar en
-PowerShell:
+Requiere Docker Desktop, Python 3.12 o compatible, Node.js 24 o compatible y PowerShell. Las claves viven solo en archivos `.env.local`, que no se versionan.
 
 ```powershell
-cd boilerplate-main/boilerplate-main
+cd 07-infraestructura
+./scripts/preparar.ps1
+./scripts/iniciar.ps1
+
+cd ../06-implementacion/backend
+.\.venv\Scripts\Activate.ps1
+$env:DATABASE_URL = 'postgresql://...'
+$env:ADMIN_PASSWORD = 'definir-en-entorno-local'
+$env:JWT_SECRET = 'definir-un-secreto-de-al-menos-32-caracteres'
+$env:BROKER_MODE = 'rabbitmq'
+$env:RABBITMQ_URL = 'amqp://...'
+uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+
+En otra terminal, iniciar cada consumidor RabbitMQ:
+
+```powershell
+python -m app.worker persistencia
+python -m app.worker procesamiento
+python -m app.worker alertas
+```
+
+Para el WebGIS:
+
+```powershell
+cd 06-implementacion/frontend
+Copy-Item .env.example .env.local
 npm ci
-npm start
+npm run dev
 ```
 
-Abrir http://localhost:4200 y seleccionar **Cargar ejemplo local**.
-Para ejecutar las pruebas independientes y verificar la compilación Angular,
-utilizar otra terminal en la misma carpeta:
+| Recurso | Dirección local predeterminada |
+|---|---|
+| Swagger | `http://127.0.0.1:8001/docs` |
+| OpenAPI | `http://127.0.0.1:8001/openapi.json` |
+| WebGIS Vite | `http://127.0.0.1:5173` |
+| RabbitMQ Management | `http://127.0.0.1:15673` |
+| PostgreSQL/PostGIS | `127.0.0.1:5434` |
+| Redis | `127.0.0.1:6380` |
+
+Consulta [07-infraestructura/DESPLIEGUE.md](07-infraestructura/DESPLIEGUE.md) para variables y comprobaciones de salud. Esta guía describe un entorno local, no un despliegue de producción.
+
+## Pruebas y cobertura verificadas
 
 ```powershell
-npm run pruebas
+# Frontend: incluye integración REST si API_BASE_URL y credenciales de prueba están definidas
+cd 06-implementacion/frontend
+npm run test:coverage
 npm run build
+
+# Backend: usa TEST_DATABASE_URL y TEST_REDIS_URL de un entorno de prueba autorizado
+cd ../backend
+python -m pytest -q app/tests --cov=app --cov-branch
 ```
 
-La compilación completa de Angular y la ejecución en el navegador quedan
-pendientes de verificación en el entorno local con las dependencias instaladas.
-Consultar el [README del boilerplate](boilerplate-main/boilerplate-main/README.md)
-para más detalles sobre la demostración y sus límites.
+Resultados reales del 27/11/2026:
 
-## Pendientes para completar el Sprint 2
+| Suite | Resultado | Cobertura |
+|---|---:|---|
+| Jest | 22 aprobadas | sentencias 87.93%, ramas 80.73%, funciones 79.06%, líneas 98.41% |
+| Pytest | 37 aprobadas, 1 advertencia | sentencias 93.26%, ramas 72.87%, total combinado mostrado por coverage 89% |
 
-1. Validar las reglas experimentales con datos y criterios del dominio.
-2. Consolidar los contratos de eventos para la integración real, incluyendo
-   versionado, idempotencia y reintentos.
-3. Validar RabbitMQ real, NASA FIRMS y caché; completar las capacidades pendientes de los módulos.
-4. Incorporar pruebas de contrato, integración y mediciones separadas de
-   observación, procesamiento y notificación.
+Los resúmenes pequeños se conservan en Git; los reportes HTML y XML se generan localmente o como artefactos de CI. Véase [08-pruebas/RESULTADOS-PRUEBAS.md](08-pruebas/RESULTADOS-PRUEBAS.md).
 
-Los archivos de `imagen/` se conservan en su ubicación original como referencias históricas; los diagramas Mermaid de los documentos son las vistas vigentes. Las imágenes anteriores pueden mostrar relaciones o tecnologías no seleccionadas.
+## Resultados de infraestructura
 
-Para el detalle de la auditoría inicial, consultar
-[REVISION_ARQUITECTURA.md](REVISION_ARQUITECTURA.md). Este documento conserva
-hallazgos anteriores a la adaptación del boilerplate; sus referencias al
-marketplace describen el estado previo, no el código actualizado.
+Una comparación controlada de 30 lecturas iguales de cuatro registros redujo la media de 123.395 ms a 80.624 ms con Redis (34.66%). PostgreSQL/PostGIS ejecutó las consultas analizadas y usó los índices B-tree y GiST observados. El flujo real FastAPI → RabbitMQ → tres consumidores → PostgreSQL procesó una ingesta demo duplicada sin crear duplicados: 4 puntos, 4 evaluaciones y 1 alerta. Los detalles reproducibles, alcance y limitaciones están en [07-infraestructura/RESULTADOS-INFRAESTRUCTURA.md](07-infraestructura/RESULTADOS-INFRAESTRUCTURA.md).
 
-Las decisiones de Sprint 1 son la línea base; el incremento 06 registra los cambios de implementación. La validación final debe incluir Jest, cobertura y escenarios de calidad según la guía del Sprint 2.
+## Calidad y CI
+
+El workflow [ci.yml](.github/workflows/ci.yml) instala dependencias, usa PostGIS y Redis aislados, ejecuta Pytest, inicia una API temporal para integración Jest, compila el frontend y conserva artefactos de cobertura. Los escenarios k6 incluyen una progresión reproducible hasta 2,000 VUs, diferenciada de la carga realmente ejecutada. Consulte [09-validacion-atributos-calidad/INFORME-FINAL.md](09-validacion-atributos-calidad/INFORME-FINAL.md).
+
+## Límites actuales
+
+- NASA FIRMS real permanece pendiente de una clave autorizada; se probaron fixtures y mocks de CSV, límites, errores HTTP y reintentos.
+- La carga masiva y la comparación de varias instancias de consumidores no se declaran realizadas hasta contar con recursos y resultados de ejecución.
+- Las capas territoriales oficiales, notificaciones reales, RTO/RPO y una evaluación de riesgo validada por el dominio quedan fuera de este incremento.
+
+Las decisiones del Sprint 1 se conservan como línea base en [01-analisis-de-sistema](01-analisis-de-sistema/). Para una demostración guiada consulte [GUIA-DEMO-SPRINT-2.md](GUIA-DEMO-SPRINT-2.md).

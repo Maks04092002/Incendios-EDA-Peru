@@ -2,11 +2,13 @@
 
 **Proyecto:** Incendios EDA Perú — IS-488, UNSCH, Sprint 2.  
 **Versión:** 0.2.0 — incremento con persistencia PostgreSQL/PostGIS.  
-**Estado:** incremento funcional local demostrado en Windows; PostgreSQL/PostGIS, FastAPI, Swagger, autenticación, ingesta demo, consulta y WebGIS satelital operativos según las evidencias y confirmación del usuario. Resultados finales de Pytest y cobertura pendientes de adjuntar. No es un despliegue productivo.
+**Estado:** incremento funcional local validado el 27/11/2026; PostgreSQL/PostGIS, FastAPI, Swagger, autenticación, ingesta demo, consulta, WebGIS, RabbitMQ y Redis comprobados en un entorno aislado. No es un despliegue productivo.
+
+> **Actualización Sprint 2.** Este documento conserva el diseño y las instrucciones del incremento 06. Sus referencias a validaciones “pendientes” describen el estado anterior al cierre. La evidencia vigente está en [07 — Infraestructura](../07-infraestructura/README.md), [08 — Pruebas](../08-pruebas/README.md), [09 — Calidad](../09-validacion-atributos-calidad/README.md) y [ESTADO-SPRINT-2.md](../ESTADO-SPRINT-2.md). El flujo RabbitMQ real, Redis y Jest/Pytest ya fueron ejecutados; NASA FIRMS real, alta disponibilidad, carga superior a 1 VU y usabilidad con personas permanecen pendientes.
 
 ## 1. Objetivo y alcance
 
-Llevar los seis módulos del Sprint 1 y las especificaciones de la carpeta 05 a código ejecutable. Este incremento aplica EDA y Clean Architecture, ofrece una API REST y un cliente WebGIS. No reemplaza el boilerplate académico ni modifica las carpetas 01 a 05. PostgreSQL/PostGIS es el único motor desde este incremento. RabbitMQ tiene un adaptador preparado; su integración distribuida y Redis se completarán en 07. La guía exige Jest, cobertura y validación de calidad: las pruebas Pytest aquí incluidas son comprobaciones iniciales del backend Python, no sustituyen el entregable Jest de 08.
+Llevar los seis módulos del Sprint 1 y las especificaciones de la carpeta 05 a código ejecutable. Este incremento aplica EDA y Clean Architecture, ofrece una API REST y un cliente WebGIS. No reemplaza el boilerplate académico ni modifica las carpetas 01 a 05. PostgreSQL/PostGIS es el único motor desde este incremento. RabbitMQ y Redis se validaron en 07. La guía exige Jest, cobertura y validación de calidad: las pruebas Pytest aquí incluidas se complementan con el entregable Jest y la matriz de 08/09.
 
 **Advertencia:** las observaciones de calor no confirman incendios. La evaluación demo no es un modelo científico ni debe usarse para decisiones de emergencia. Los datos de prueba son ficticios. No se envían SMS, correo ni otras alertas externas.
 
@@ -60,7 +62,7 @@ flowchart LR
     M6[M6 Administración] -->|JWT y permisos| API
 ```
 
-**EDA:** los productores publican eventos, no llaman directamente a otros casos de uso de módulos consumidores. `BrokerLocal` guarda entregas por suscripción en una cola SQL; `WorkerLocal` las procesa en un hilo separado, de manera asíncrona respecto al endpoint. Se inicia un único worker local; no ejecutar varios procesos Uvicorn en este modo. El adaptador RabbitMQ usa exchange topic, colas durables, mensajes persistentes, publisher confirms, ACK tras el handler, reintentos acotados y dead-letter exchange. Este segundo adaptador está escrito, pero no probado con broker real. No es un despliegue distribuido validado.
+**EDA:** los productores publican eventos, no llaman directamente a otros casos de uso de módulos consumidores. `BrokerLocal` guarda entregas por suscripción en una cola SQL; `WorkerLocal` las procesa en un hilo separado, de manera asíncrona respecto al endpoint. Se inicia un único worker local; no ejecutar varios procesos Uvicorn en este modo. El adaptador RabbitMQ usa exchange topic, colas durables, mensajes persistentes, publisher confirms, ACK tras el handler, reintentos acotados y dead-letter exchange. El flujo distribuido fue validado con una API y tres consumidores temporales; consulte [07](../07-infraestructura/VALIDACION-RABBITMQ.md). No es un despliegue distribuido de producción validado.
 
 **Clean Architecture:** dominio y aplicación no importan FastAPI, PostgreSQL, RabbitMQ ni React. Los adaptadores implementan los puertos y la composición conecta implementaciones. La API administrativa aún coordina parte de la lógica directamente con el repositorio/seguridad; refactorizar a casos de uso y puertos administrativos en la siguiente iteración si crece el alcance.
 
@@ -170,11 +172,11 @@ Los pasos de salud, autenticación, publicación de cuatro eventos (un rechazo) 
 
 Los contratos OpenAPI se generan desde FastAPI y están disponibles en `openapi.json`. Los códigos 401, 403, 404, 422 y 503 tienen significado según la operación; la documentación de respuestas de error se ampliará durante la validación final.
 
-## 7. NASA FIRMS y modo RabbitMQ (preparados, no verificados)
+## 7. NASA FIRMS y modo RabbitMQ
 
 La API de país documentada por NASA permite solicitar CSV por producto y código PER. Fuente oficial: https://firms.modaps.eosdis.nasa.gov/content/academy/data_api/firms_api_use.html . Para el adaptador real se necesita una MAP_KEY propia y conexión a Internet. No incluyas la clave en archivos ni GitHub. El adaptador usa VIIRS_NOAA20_NRT y limita las solicitudes a 1–5 días. No se ejecutó una consulta real en esta revisión. Para probar en tu equipo, define `NASA_FIRMS_MAP_KEY` en la terminal del backend, reinicia el proceso, y utiliza `fuente: nasa` en Swagger.
 
-RabbitMQ: `requirements-rabbitmq.txt` instala el cliente pika. Con el broker disponible, definir `RABBITMQ_URL`, `BROKER_MODE=rabbitmq`, una `DATABASE_URL` común y el mismo `DB_SCHEMA` entre procesos y las variables de autenticación apropiadas. Iniciar API y tres procesos mediante `python -m app.worker persistencia`, `python -m app.worker procesamiento` y `python -m app.worker alertas`. La configuración distribuida, pruebas de reentrega, transacciones y recuperación se completarán en 07. La conexión por publicación es deliberadamente simple; evaluar reutilización de conexiones y límites de capacidad antes de pruebas de carga. Para el despliegue, usar RabbitMQ real, PostgreSQL/PostGIS y una clave JWT persistente; revisar conexiones, TLS y permisos antes de publicar.
+RabbitMQ: `requirements-rabbitmq.txt` instala el cliente pika. Con el broker disponible, definir `RABBITMQ_URL`, `BROKER_MODE=rabbitmq`, una `DATABASE_URL` común y el mismo `DB_SCHEMA` entre procesos y las variables de autenticación apropiadas. Iniciar API y tres procesos mediante `python -m app.worker persistencia`, `python -m app.worker procesamiento` y `python -m app.worker alertas`. La configuración distribuida, publicación, entrega, ACK, persistencia e idempotencia se validaron en 07; la reentrega de un mensaje fallido está cubierta por prueba automatizada y queda pendiente la recuperación real medida. La conexión por publicación es deliberadamente simple; evaluar reutilización de conexiones y límites de capacidad antes de pruebas de carga. Para el despliegue, usar RabbitMQ real, PostgreSQL/PostGIS y una clave JWT persistente; revisar conexiones, TLS y permisos antes de publicar.
 
 ## 8. Pruebas iniciales
 

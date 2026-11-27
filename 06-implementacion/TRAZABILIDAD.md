@@ -1,5 +1,7 @@
 # Trazabilidad del incremento 06
 
+> **Nota de vigencia (27/11/2026):** la matriz siguiente conserva el corte histórico del incremento 06. Los estados de “pendiente” reflejan la situación anterior a la infraestructura y pruebas finales. La trazabilidad actualizada de criterios SDD y resultados ejecutados está en [08-pruebas/MATRIZ-DE-PRUEBAS.md](../08-pruebas/MATRIZ-DE-PRUEBAS.md) y [09-validacion-atributos-calidad/MATRIZ-VALIDACION.md](../09-validacion-atributos-calidad/MATRIZ-VALIDACION.md).
+
 La matriz original de pruebas refleja el estado previo a la ejecución local en Windows. Se observaron salud, autenticación, rechazo 401, ingesta válida e inválida y consulta HTTP 200; se reportó el mapa satelital funcional. Estos hechos no demuestran todos los criterios ni sustituyen el reporte Pytest final. Las siete pruebas de dominio aprobadas y nueve omitidas corresponden al entorno de preparación. El resultado local final de Pytest y cobertura no fue compartido. Mantener como pendientes las verificaciones específicas no respaldadas y actualizar las SDD cuando existan resultados completos.
 
 | SDD / requisito | Código principal | Estado |

@@ -1,0 +1,17 @@
+{
+  "fecha": "2026-11-27",
+  "entorno": "API FastAPI temporal, esquema PostgreSQL aislado, Docker k6",
+  "script": "k6/smoke.js",
+  "duracion_segundos": 10,
+  "vus_maximos": 1,
+  "solicitudes_http": 38,
+  "iteraciones": 36,
+  "checks": {"aprobados": 74, "fallidos": 0},
+  "errores_http_pct": 0,
+  "latencia_ms": {
+    "global_p95": 182.49,
+    "puntos_calor_p95": 101.02,
+    "health_p95": 347.03
+  },
+  "limite": "La ejecución no demuestra capacidad por encima de 1 VU; 2,000 VUs es solo el máximo configurado."
+}
