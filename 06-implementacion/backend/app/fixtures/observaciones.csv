@@ -1,0 +1,6 @@
+latitude,longitude,acq_date,acq_time,satellite,instrument,confidence,bright_ti4,frp
+-13.162,-74.224,2026-11-20,0930,DEMO,VIIRS,h,320,12.5
+-12.060,-77.035,2026-11-20,1000,DEMO,VIIRS,n,310,5.2
+-7.160,-78.510,2026-11-21,1500,DEMO,VIIRS,l,305,2.1
+-9.530,-77.530,2026-11-21,1600,DEMO,VIIRS,,,
+91,-74.224,2026-11-20,0930,DEMO,VIIRS,h,320,12.5

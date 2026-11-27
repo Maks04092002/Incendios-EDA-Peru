@@ -1,0 +1,19 @@
+# Desarrollo local exclusivamente. Para el despliegue, configurar una instancia privada.
+services:
+  postgres:
+    image: postgis/postgis:16-3.7
+    environment:
+      POSTGRES_DB: incendios
+      POSTGRES_USER: incendios
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD antes de iniciar}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - incendios_postgis:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U incendios -d incendios"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+volumes:
+  incendios_postgis:

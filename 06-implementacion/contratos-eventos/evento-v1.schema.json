@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sobre de evento v1",
+  "type": "object",
+  "required": [
+    "id",
+    "tipo",
+    "version",
+    "correlacion_id",
+    "ocurrido_en",
+    "datos"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "tipo": {
+      "enum": [
+        "PuntoCalorDetectado",
+        "EvaluacionRiesgoCalculada",
+        "AlertaGenerada"
+      ]
+    },
+    "version": {
+      "const": 1
+    },
+    "correlacion_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "ocurrido_en": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "datos": {
+      "type": "object",
+      "required": [
+        "id",
+        "latitud",
+        "longitud",
+        "fecha"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "latitud": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitud": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "fecha": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "PuntoCalorDetectado"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "datos": {
+            "required": [
+              "fuente",
+              "producto",
+              "confianza",
+              "brillo",
+              "frp",
+              "original"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "EvaluacionRiesgoCalculada"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "datos": {
+            "required": [
+              "punto_id",
+              "version_regla",
+              "estado",
+              "nivel",
+              "solicitar_alerta",
+              "contexto",
+              "advertencia"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "AlertaGenerada"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "datos": {
+            "required": [
+              "punto_id",
+              "evaluacion_id",
+              "nivel",
+              "advertencia",
+              "estado",
+              "canal"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

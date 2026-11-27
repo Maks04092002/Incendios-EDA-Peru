@@ -1,0 +1,23 @@
+{
+  "id": "a948b213c396b7aa69d02918445ca3b36e663cfdc0058cea6a31270024ca14b8",
+  "tipo": "EvaluacionRiesgoCalculada",
+  "version": 1,
+  "correlacion_id": "6c4271ef345dfc30011f3931c0cbce80f4eb906d1a46d35773e9ee2cdd1702ff",
+  "ocurrido_en": "2026-11-27T06:41:34.839315+00:00",
+  "datos": {
+    "id": "acc5a584f10f39b670b71a47cadc380b74151e8ede124ad1eb45347e4ff8b0bb",
+    "punto_id": "6c4271ef345dfc30011f3931c0cbce80f4eb906d1a46d35773e9ee2cdd1702ff",
+    "version_regla": "demo-1",
+    "estado": "EXPERIMENTAL",
+    "nivel": "ALTO",
+    "solicitar_alerta": true,
+    "contexto": {
+      "disponible": false,
+      "motivo": "Capas territoriales aún no integradas"
+    },
+    "advertencia": "Evaluación experimental; un punto de calor no confirma un incendio.",
+    "latitud": -13.162,
+    "longitud": -74.224,
+    "fecha": "2026-11-20T09:30:00+00:00"
+  }
+}

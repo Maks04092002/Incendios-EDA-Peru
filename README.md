@@ -2,7 +2,7 @@
 
 **Proyecto:** Diseño, implementación y despliegue de una arquitectura de software orientada a eventos para el monitoreo de puntos de calor satelitales y generación de alertas de riesgo de incendios forestales en el Perú.
 
-**Estado:** Sprint 1 — análisis, diseño arquitectónico y demostración local.
+**Estado:** Sprint 2 en desarrollo — incremento 06 funcional en entorno local; validación distribuida y despliegue pendientes.
 
 **Curso:** Arquitectura de Software (IS-488)  
 **Institución:** Universidad Nacional de San Cristóbal de Huamanga (UNSCH)
@@ -24,15 +24,12 @@ de calor no se interpreta como confirmación de incendio.
   con casos de uso, modelos, contratos de eventos, adaptadores simulados y
   pruebas independientes de dominio.
 
-La integración satelital, los servicios Python/FastAPI, RabbitMQ,
-PostgreSQL/PostGIS y el WebGIS de monitoreo todavía no están implementados en
-este repositorio.
+El Sprint 1 es la línea base histórica. El incremento 06 incorpora servicios Python/FastAPI, PostgreSQL/PostGIS y WebGIS React/MapLibre. NASA FIRMS real y RabbitMQ distribuido siguen pendientes de verificación.
 
 ## Estilo arquitectónico y módulos funcionales
 
 La **Arquitectura Orientada a Eventos (EDA)** es el estilo principal. La
-comunicación entre productores y consumidores usa eventos asíncronos mediante
-RabbitMQ, mientras que las consultas del WebGIS y la administración usan una
+comunicación entre productores y consumidores se realiza mediante un broker de eventos local en el incremento 06; RabbitMQ es el broker objetivo, todavía no validado, mientras que las consultas del WebGIS y la administración usan una
 API REST síncrona. Microservicios, arquitectura en capas, Clean Architecture y
 arquitectura hexagonal son enfoques complementarios; SOLID y los patrones son
 principios de diseño interno, no estilos arquitectónicos.
@@ -51,20 +48,34 @@ RabbitMQ, PostgreSQL, PostGIS y FastAPI son infraestructura o tecnologías,
 no módulos funcionales. Los microservicios son una posible división de
 implementación.
 
-## Estilo y tecnologías previstas
+## Sprint 2 — implementación incremental
 
-EDA es el estilo principal. Clean Architecture y arquitectura hexagonal
-separan dominio, aplicación, puertos y adaptadores. Los patrones Adapter,
-Strategy, Repository y Publish/Subscribe son decisiones de diseño propuestas.
+| Área | Tecnología | Estado del incremento 06 |
+|---|---|---|
+| Fuente | CSV demo / NASA FIRMS | Demo verificada; adaptador real pendiente de prueba |
+| Backend | Python + FastAPI | Ejecutado localmente |
+| Eventos | Broker local / RabbitMQ | Publicación local verificada; RabbitMQ pendiente |
+| Datos | PostgreSQL 16 + PostGIS 3.7 | Conexión y consulta verificadas |
+| WebGIS | React + MapLibre GL JS | Visualización local reportada; NASA GIBS / OpenStreetMap |
+| API | OpenAPI / Swagger, JWT | Salud, autenticación, ingesta y consulta verificadas |
+| Pruebas | Pytest, Jest, k6 | Pytest final pendiente de evidencias; Jest y k6 pendientes |
 
-| Área | Tecnología prevista | Estado |
-| :--- | :--- | :--- |
-| Fuente | NASA FIRMS | No integrada |
-| Backend | Python + FastAPI | No presente |
-| Eventos | RabbitMQ | No presente |
-| Datos | PostgreSQL + PostGIS | No presente |
-| WebGIS | React + Leaflet | Pendiente; el boilerplate Angular muestra una tabla local, no un mapa |
-| Demostración académica | Angular + TypeScript | Esqueleto local con datos ficticios |
+- [05 — Especificaciones SDD](05-especificaciones-sdd/README.md)
+- [06 — Implementación y ejecución local](06-implementacion/README.md)
+- [Trazabilidad](06-implementacion/TRAZABILIDAD.md)
+- [ADR: sustitución de Leaflet por MapLibre](06-implementacion/ADR-06-01-visualizacion.md)
+- [Cierre y evidencias del incremento 06](06-implementacion/CIERRE-06.md)
+- 07 — Infraestructura, 08 — Pruebas y 09 — Validación: pendientes de desarrollo.
+
+### Ejecución local del incremento 06
+
+| Servicio | Dirección |
+|---|---|
+| PostgreSQL/PostGIS | 127.0.0.1:5434 (5432 dentro del contenedor) |
+| Swagger | http://127.0.0.1:8001/docs |
+| WebGIS | http://127.0.0.1:5173 |
+
+Consultar el README del apartado 06 para configurar variables privadas y arrancar los servicios. El mapa de Blue Marble es de referencia; la consulta periódica no implica adquisición o predicción en tiempo real. La evaluación es experimental y no confirma incendios ni sustituye sistemas oficiales de emergencia.
 
 ## Documentación
 
@@ -119,6 +130,7 @@ Incendios-EDA-Peru/
 │           └── pruebas/
 ├── imagen/
 ├── README.md
+└── REVISION_ARQUITECTURA.md
 ```
 
 | Módulo | Alcance de la demostración local |
@@ -161,18 +173,20 @@ pendientes de verificación en el entorno local con las dependencias instaladas.
 Consultar el [README del boilerplate](boilerplate-main/boilerplate-main/README.md)
 para más detalles sobre la demostración y sus límites.
 
-## Pendientes de diseño e implementación (fuera del trabajo realizado)
+## Pendientes para completar el Sprint 2
 
 1. Validar las reglas experimentales con datos y criterios del dominio.
 2. Consolidar los contratos de eventos para la integración real, incluyendo
    versionado, idempotencia y reintentos.
-3. Implementar de forma incremental ingesta, procesamiento, persistencia,
-   consulta y alertas.
+3. Validar RabbitMQ real, NASA FIRMS y caché; completar las capacidades pendientes de los módulos.
 4. Incorporar pruebas de contrato, integración y mediciones separadas de
    observación, procesamiento y notificación.
 
 Los archivos de `imagen/` se conservan en su ubicación original como referencias históricas; los diagramas Mermaid de los documentos son las vistas vigentes. Las imágenes anteriores pueden mostrar relaciones o tecnologías no seleccionadas.
 
+Para el detalle de la auditoría inicial, consultar
+[REVISION_ARQUITECTURA.md](REVISION_ARQUITECTURA.md). Este documento conserva
+hallazgos anteriores a la adaptación del boilerplate; sus referencias al
+marketplace describen el estado previo, no el código actualizado.
 
-Las tecnologías previstas y los siguientes entregables quedan sujetos a las
-indicaciones del docente. Este README documenta únicamente el Sprint 1.
+Las decisiones de Sprint 1 son la línea base; el incremento 06 registra los cambios de implementación. La validación final debe incluir Jest, cobertura y escenarios de calidad según la guía del Sprint 2.
