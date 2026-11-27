@@ -1,0 +1,29 @@
+{
+  "fecha": "2026-11-27",
+  "entorno": "local aislado",
+  "broker": {
+    "contenedor_saludable": true,
+    "exchange_eventos": "incendios.eventos",
+    "exchange_fallidos": "incendios.fallidos",
+    "colas": {
+      "incendios.persistencia": {"consumidores_activos": 1, "ready": 0, "unacked": 0},
+      "incendios.procesamiento": {"consumidores_activos": 1, "ready": 0, "unacked": 0},
+      "incendios.alertas": {"consumidores_activos": 1, "ready": 0, "unacked": 0},
+      "incendios.fallidos": {"ready": 0}
+    }
+  },
+  "flujo_demo": {
+    "esquema_temporal": "codex_validation_20261127",
+    "ingestas_iguales": 2,
+    "publicados_por_ingesta": 4,
+    "rechazados_por_ingesta": 1,
+    "persistencia_final": {
+      "PuntoCalorDetectado": 4,
+      "EvaluacionRiesgoCalculada": 4,
+      "AlertaGenerada": 1,
+      "notificaciones_simuladas": 1
+    },
+    "idempotencia_comprobada": true
+  },
+  "limite": "No se inyecto un fallo real de handler; el recorrido DLQ se cubre con prueba automatizada."
+}

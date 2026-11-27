@@ -1,0 +1,2 @@
+n,registros_por_consulta,sin_cache_media_ms,con_cache_media_ms,reduccion_media_pct,sin_cache_p50_ms,con_cache_p50_ms,reduccion_p50_pct,sin_cache_p95_ms,con_cache_p95_ms,reduccion_p95_pct,interpretacion
+30,4,123.395,80.624,34.66,123.092,79.482,35.43,159.511,112.767,29.3,Positivo indica menor latencia con Redis; negativo indica mayor latencia con Redis.

@@ -1,0 +1,14 @@
+{
+  "n": 30,
+  "registros_por_consulta": 4,
+  "sin_cache_media_ms": 123.395,
+  "con_cache_media_ms": 80.624,
+  "reduccion_media_pct": 34.66,
+  "sin_cache_p50_ms": 123.092,
+  "con_cache_p50_ms": 79.482,
+  "reduccion_p50_pct": 35.43,
+  "sin_cache_p95_ms": 159.511,
+  "con_cache_p95_ms": 112.767,
+  "reduccion_p95_pct": 29.3,
+  "interpretacion": "Positivo indica menor latencia con Redis; negativo indica mayor latencia con Redis."
+}

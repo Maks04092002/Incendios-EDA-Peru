@@ -1,0 +1,2 @@
+modo_solicitado,modo_verificado,redis_ping,cache_hit_confirmado,cache_ttl_segundos,n,registros,primera_ms,media_ms,p50_ms,p95_ms,p99_ms,max_ms
+sin-cache,sin-cache,False,False,,30,4,146.659,123.395,123.092,159.511,167.806,167.806

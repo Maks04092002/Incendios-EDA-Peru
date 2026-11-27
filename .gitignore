@@ -1,0 +1,32 @@
+# Secretos locales; conservar únicamente las plantillas sin credenciales.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.coverage
+**/.coverage.*
+**/htmlcov/
+
+# Node y builds
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+
+# Logs y temporales
+**/*.log
+**/*.tmp
+**/*.swp
+
+# Evidencias completas reproducibles localmente; se conserva el resumen pequeño.
+08-pruebas/cobertura/jest/*
+!08-pruebas/cobertura/jest/coverage-summary.json
+08-pruebas/cobertura/pytest/*
+!08-pruebas/cobertura/pytest/coverage-summary.json
+07-infraestructura/resultados-locales/

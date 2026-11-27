@@ -95,7 +95,7 @@ def crear_app(sistema_prueba=None):
     def health(response: Response,s=Depends(sistema)):
         ok=s.repo.salud()
         if not ok: response.status_code=503
-        return {'estado':'ok' if ok else 'error','broker_configurado':s.modo,'almacenamiento':'postgresql-postgis','alcance':'salud de PostgreSQL y PostGIS; no verifica otros servicios externos'}
+        return {'estado':'ok' if ok else 'error','broker_configurado':s.modo,'cache_configurada':s.cache_habilitada,'cache_ttl_seconds':int(os.getenv('CACHE_TTL_SECONDS','15')) if s.cache_habilitada else None,'almacenamiento':'postgresql-postgis','alcance':'salud de PostgreSQL y PostGIS; cache_configurada describe la configuración y no sustituye un PING de Redis'}
 
     @app.post('/api/auth/login',response_model=Token,tags=['M6 Administración'])
     def login(c:Credenciales,s=Depends(sistema)):

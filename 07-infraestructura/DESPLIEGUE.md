@@ -1,15 +1,85 @@
-# Integración satelital y preparación del despliegue
+# Despliegue local de infraestructura
 
-El apartado 06 incluye NASAFirmsAdapter para el CSV por país de NASA FIRMS (PER, VIIRS_NOAA20_NRT). Si se dispone de una MAP_KEY autorizada para el proyecto, configurar `NASA_FIRMS_MAP_KEY` en la terminal de la API antes de arrancarla. No incluir la clave en URL públicas, frontend, capturas ni Git. En Swagger, autenticarse y ejecutar POST /api/ingesta con `{"fuente":"nasa","dias":1}` (confirmar el enum en Swagger). Validar respuesta y consultar puntos filtrados por fuente NASA_FIRMS. Respetar cuotas y registrar hora de observación e ingesta. No se habilita un programador automático sin verificar la integración y sus límites. Una observación térmica no confirma un incendio. Los datos reales siguen NO_EVALUADO hasta disponer de reglas fundamentadas y validadas.
+Esta guía prepara el entorno local de Sprint 2. No publica servicios en Internet.
 
-Referencia: https://firms.modaps.eosdis.nasa.gov/api/
+## Requisitos
 
-## Paso futuro a producción
+- Docker Desktop con Docker Compose.
+- Python y el entorno virtual del backend.
+- Node.js y npm para el WebGIS.
+- Un archivo `.env.local` privado, creado desde las plantillas; nunca se versiona.
 
-- Servicios PostgreSQL/PostGIS, RabbitMQ y Redis en red privada o administrados. No publicar puertos de administración ni usar credenciales de desarrollo.
-- Configurar DATABASE_URL, RABBITMQ_URL, REDIS_URL y JWT_SECRET mediante secretos del proveedor; TLS, roles mínimos, rotación y copias de seguridad.
-- Empaquetar API y workers por separado; agregar healthchecks de dependencias, supervisión y reconexión. Configurar CORS_ORIGINS y URL pública de API del frontend. Aplicar migraciones con cuenta autorizada.
-- Usar HTTPS; restringir Swagger si procede. No trasladar las claves de NASA al navegador. Verificar atribución y condiciones de capas cartográficas.
-- Ejecutar pruebas de integración reales, Jest y k6 antes de declarar aptitud para producción.
+## 1. Preparar secretos locales
 
-El Compose de este incremento está diseñado para el entorno local existente. No es un despliegue público completo ni una arquitectura de alta disponibilidad. Los contenedores de aplicación, la plataforma de alojamiento y su automatización quedan por concretar.
+Desde `07-infraestructura`, ejecutar:
+
+```powershell
+./scripts/preparar.ps1
+```
+
+El script crea `.env.local` a partir de `.env.example`. Complete allí contraseñas locales fuertes, `DATABASE_URL`, `JWT_SECRET`, `RABBITMQ_PASSWORD` y `REDIS_PASSWORD`. No copie ese archivo a Git ni a evidencias.
+
+## 2. Iniciar los servicios
+
+PostgreSQL/PostGIS mantiene su Compose del apartado 06:
+
+```powershell
+Set-Location ../06-implementacion
+docker compose -f compose.postgis.yml up -d
+```
+
+RabbitMQ y Redis se levantan desde infraestructura:
+
+```powershell
+Set-Location ../07-infraestructura
+docker compose --env-file .env.local -f compose.servicios.yml up -d
+docker compose --env-file .env.local -f compose.servicios.yml ps
+```
+
+Puertos locales esperados: PostgreSQL `5434`, RabbitMQ AMQP `5673`, RabbitMQ Management `15673` y Redis `6380`. Todos se enlazan a `127.0.0.1`.
+
+## 3. Configurar y arrancar la API
+
+En otra consola, cargue las variables privadas de `.env.local` y use `BROKER_MODE=rabbitmq` para el recorrido EDA remoto. El backend migra solo el esquema configurado por `DB_SCHEMA` cuando `DB_AUTO_MIGRATE=1`.
+
+```powershell
+Set-Location ../06-implementacion/backend
+& .\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+
+Compruebe `http://127.0.0.1:8001/api/health` y `http://127.0.0.1:8001/docs`. El campo `cache_configurada` indica que la API recibió `REDIS_URL`; no sustituye un PING autenticado.
+
+## 4. Ejecutar consumidores RabbitMQ
+
+Abra tres consolas con las mismas variables de entorno y ejecute una por consumidor:
+
+```powershell
+python -m app.worker persistencia
+python -m app.worker procesamiento
+python -m app.worker alertas
+```
+
+En `http://127.0.0.1:15673` se deben observar las colas `incendios.persistencia`, `incendios.procesamiento` e `incendios.alertas` con consumidores activos. La UI requiere las credenciales locales de RabbitMQ.
+
+## 5. Verificación segura
+
+```powershell
+# Redis: utilice la variable local, sin imprimirla.
+docker compose --env-file .env.local -f ../../07-infraestructura/compose.servicios.yml exec redis sh -lc 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping'
+
+# PostgreSQL: el script es exclusivamente de lectura.
+Get-Content ../../07-infraestructura/postgresql/analisis.sql | docker compose -f ../compose.postgis.yml exec -T postgres psql -U incendios -d incendios
+```
+
+Para las pruebas de integración, defina `TEST_DATABASE_URL` y `TEST_REDIS_URL` contra recursos locales. Pytest crea y elimina sus propios esquemas `test_*`; el recorrido EDA documentado usó un esquema temporal específico. No apunte pruebas destructivas a datos de aplicación.
+
+## 6. Detener el entorno
+
+Detenga primero API y consumidores con `Ctrl+C`. Solo cuando sea necesario detener servicios de este proyecto:
+
+```powershell
+docker compose --env-file .env.local -f compose.servicios.yml stop
+```
+
+No elimine volúmenes ni bases existentes desde esta guía.

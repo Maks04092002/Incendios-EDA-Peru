@@ -16,6 +16,7 @@ class Sistema:
     handlers: dict
     consulta: ConsultarPuntosCalorUseCase
     modo: str
+    cache_habilitada: bool = False
     def ingesta(self, fuente):
         adapter=FixtureSatelitalAdapter() if fuente=='demo' else NASAFirmsAdapter(os.getenv('NASA_FIRMS_MAP_KEY'))
         return IngestaSatelitalUseCase(adapter,self.broker)
@@ -46,4 +47,4 @@ def construir(database_url=None, admin_password=None, jwt_secret=None, modo=None
         namespace = hashlib.sha256((repo.dsn + '|' + repo.schema).encode()).hexdigest()[:24]
         cliente = Redis.from_url(redis_url, socket_connect_timeout=0.3, socket_timeout=0.3, retry_on_timeout=False)
         lectura = ConsultaConCache(repo, cliente, namespace, int(os.getenv('CACHE_TTL_SECONDS','15')))
-    return Sistema(repo,broker,JWTService(secret),handlers,ConsultarPuntosCalorUseCase(lectura),modo)
+    return Sistema(repo,broker,JWTService(secret),handlers,ConsultarPuntosCalorUseCase(lectura),modo,cache_habilitada=bool(redis_url))
