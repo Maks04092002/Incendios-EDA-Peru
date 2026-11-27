@@ -71,21 +71,63 @@ class RabbitMQPublisher:
         try:
             ch=conn.channel(); self.topologia(ch); ch.confirm_delivery()
             ch.basic_publish(exchange='incendios.eventos',routing_key=evento.tipo,body=json.dumps(asdict(evento),allow_nan=False).encode(),properties=pika.BasicProperties(delivery_mode=2,content_type='application/json',message_id=evento.id,correlation_id=evento.correlacion_id),mandatory=True)
-        finally: conn.close()
+        finally:
+            if conn.is_open:
+                conn.close()
     def consumir(self, nombre, handler):
         import pika
-        conn=pika.BlockingConnection(pika.URLParameters(self.url))
-        try:
-            ch=conn.channel(); self.topologia(ch); ch.basic_qos(prefetch_count=1)
-            def callback(channel, method, props, body):
-                for intento in range(3):
+        # Recuperar interrupciones de transporte sin ocultar errores de
+        # autenticación, permisos o declaración de la topología.
+        recuperables = (pika.exceptions.AMQPHeartbeatTimeout,
+                        pika.exceptions.StreamLostError,
+                        pika.exceptions.AMQPConnectionError)
+        permanentes = (pika.exceptions.AuthenticationError,
+                       pika.exceptions.ProbableAuthenticationError,
+                       pika.exceptions.ProbableAccessDeniedError,
+                       pika.exceptions.ConnectionClosedByBroker,
+                       pika.exceptions.IncompatibleProtocolError)
+        while True:
+            conn = None
+            try:
+                params = pika.URLParameters(self.url)
+                params.blocked_connection_timeout = 30
+                conn = pika.BlockingConnection(params)
+                ch = conn.channel()
+                self.topologia(ch)
+                ch.basic_qos(prefetch_count=1)
+
+                def callback(channel, method, props, body):
+                    for intento in range(3):
+                        try:
+                            e = Evento.desde_dict(json.loads(body))
+                            handler(e)
+                        except Exception as exc:
+                            log.warning('Consumidor %s intento %s: %s',
+                                        nombre, intento + 1, type(exc).__name__)
+                            if intento < 2:
+                                time.sleep(.25 * (intento + 1))
+                        else:
+                            # Un fallo de ACK es de transporte, no del handler.
+                            channel.basic_ack(method.delivery_tag)
+                            return
+                    channel.basic_nack(method.delivery_tag, requeue=False)
+
+                cola = f'incendios.{nombre}'
+                ch.basic_consume(queue=cola, on_message_callback=callback)
+                print(f'[RabbitMQ] Consumidor {nombre} activo en {cola}', flush=True)
+                ch.start_consuming()
+                return
+            except KeyboardInterrupt:
+                print(f'[RabbitMQ] Consumidor {nombre} detenido.', flush=True)
+                return
+            except permanentes:
+                raise
+            except recuperables as exc:
+                print(f'[RabbitMQ] {nombre}: {type(exc).__name__}. Reconectando en 5 s...', flush=True)
+            finally:
+                if conn is not None and conn.is_open:
                     try:
-                        e=Evento.desde_dict(json.loads(body)); handler(e)
-                        channel.basic_ack(method.delivery_tag); return
-                    except Exception as exc:
-                        log.warning('Consumidor %s intento %s: %s',nombre,intento+1,type(exc).__name__)
-                        if intento<2: time.sleep(.25*(intento+1))
-                channel.basic_nack(method.delivery_tag,requeue=False)
-            ch.basic_consume(queue=f'incendios.{nombre}',on_message_callback=callback)
-            ch.start_consuming()
-        finally: conn.close()
+                        conn.close()
+                    except pika.exceptions.AMQPError:
+                        log.warning('La conexión se cerró durante la limpieza de %s', nombre)
+            time.sleep(5)

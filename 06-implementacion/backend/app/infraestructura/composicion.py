@@ -36,4 +36,14 @@ def construir(database_url=None, admin_password=None, jwt_secret=None, modo=None
         broker=RabbitMQPublisher(url)
     else: raise RuntimeError('BROKER_MODE no reconocido')
     handlers={'persistencia':RegistrarEventoUseCase(repo).ejecutar,'procesamiento':EvaluadorRiesgoService(EstrategiaExperimental(),broker,repo).ejecutar,'alertas':GestionarAlertasUseCase(NotificadorSimulado(repo)).ejecutar}
-    return Sistema(repo,broker,JWTService(secret),handlers,ConsultarPuntosCalorUseCase(repo),modo)
+    lectura = repo
+    redis_url = os.getenv('REDIS_URL')
+    if redis_url:
+        import hashlib
+        from redis import Redis
+        from .cache_redis import ConsultaConCache
+        # Aislar bases/esquemas distintos; no exponer el DSN en claves.
+        namespace = hashlib.sha256((repo.dsn + '|' + repo.schema).encode()).hexdigest()[:24]
+        cliente = Redis.from_url(redis_url, socket_connect_timeout=0.3, socket_timeout=0.3, retry_on_timeout=False)
+        lectura = ConsultaConCache(repo, cliente, namespace, int(os.getenv('CACHE_TTL_SECONDS','15')))
+    return Sistema(repo,broker,JWTService(secret),handlers,ConsultarPuntosCalorUseCase(lectura),modo)

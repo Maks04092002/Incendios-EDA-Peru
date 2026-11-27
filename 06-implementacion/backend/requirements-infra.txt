@@ -1,0 +1,2 @@
+-r requirements-rabbitmq.txt
+redis>=5,<7
