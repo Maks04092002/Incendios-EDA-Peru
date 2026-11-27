@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "strict": true,
+    "skipLibCheck": true,
+    "outDir": "dist-pruebas",
+    "rootDir": "src/app",
+    "types": []
+  },
+  "include": [
+    "src/app/pruebas/**/*.ts"
+  ]
+}
