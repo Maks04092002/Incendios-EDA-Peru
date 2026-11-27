@@ -89,7 +89,10 @@ jobs:
       - name: Iniciar API aislada para Jest
         working-directory: 06-implementacion/backend
         run: |
-          python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 > ../../api-ci.log 2>&1 &
+          # Redis se valida con Pytest. La integración REST consulta el estado
+          # recién persistido por WorkerLocal y usa PostgreSQL directo, para no
+          # confundir el TTL cache-aside con un fallo de consistencia eventual.
+          REDIS_URL='' python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 > ../../api-ci.log 2>&1 &
           for intento in {1..30}; do
             if curl --fail --silent http://127.0.0.1:8001/api/health > /dev/null; then
               exit 0
