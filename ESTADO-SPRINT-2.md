@@ -12,7 +12,7 @@ Fecha de consolidación: 27 de noviembre de 2026. Este documento diferencia lo e
 | Jest y reporte de cobertura | Cumple | 22 pruebas; [resumen Jest](08-pruebas/cobertura/jest/coverage-summary.json) |
 | Pytest y cobertura backend | Cumple | 37 pruebas; [resumen Pytest](08-pruebas/cobertura/pytest/coverage-summary.json) |
 | Postman y pruebas REST | Cumple | [colección](08-pruebas/postman/Incendios-EDA-Peru.postman_collection.json) |
-| CI en GitHub Actions | Configurado | [workflow](.github/workflows/ci.yml); ejecución remota pendiente de observar tras push |
+| CI en GitHub Actions | Cumple | [workflow](.github/workflows/ci.yml); [run exitoso](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/46066765358) sobre `f5bf6bf` |
 | Escenarios de carga k6 hasta 2,000 VUs | Configurado | [scripts](09-validacion-atributos-calidad/k6/); el nivel real depende de ejecución documentada |
 | Atributos de calidad de Sprint 1 | Parcial | [matriz final](09-validacion-atributos-calidad/MATRIZ-VALIDACION.md) |
 

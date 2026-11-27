@@ -42,4 +42,4 @@ Los informes completos HTML, LCOV y XML se mantienen como artefactos locales o d
 - [Resumen Jest](cobertura/jest/coverage-summary.json)
 - [Resumen Pytest](cobertura/pytest/coverage-summary.json)
 
-La automatización se define en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). Sus variables contienen valores de prueba y el workflow publica reportes como artefactos de GitHub Actions.
+La automatización se define en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). Sus variables contienen valores de prueba y el workflow publica reportes como artefactos de GitHub Actions. El [run sobre `f5bf6bf`](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/46066765358) terminó correctamente el 27/11/2026.

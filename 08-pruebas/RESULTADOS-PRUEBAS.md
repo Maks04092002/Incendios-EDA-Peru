@@ -27,4 +27,4 @@ Pytest creó esquemas temporales por caso y el test Redis real generó una clave
 ## Pendientes
 
 - La colección Postman está preparada, pero Newman no se instaló ni se ejecutó en esta máquina.
-- La CI queda configurada en el repositorio; su primer estado remoto depende de que GitHub Actions procese el push.
+- GitHub Actions procesó correctamente el [run de la corrección CI](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/46066765358) sobre `f5bf6bf`.
