@@ -1,4 +1,4 @@
-const base = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+const base = import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8001';
 export async function api(path, token, options={}) {
   const headers = {...options.headers};
   if (token) headers.Authorization = `Bearer ${token}`;

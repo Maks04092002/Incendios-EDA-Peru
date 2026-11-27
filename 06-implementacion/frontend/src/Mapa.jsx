@@ -5,44 +5,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 
 maplibregl.setWorkerUrl(workerUrl);
 
-const PERU = [[-81.5, -18.7], [-68.4, 0.1]];
-const VACIO = { type: 'FeatureCollection', features: [] };
-const COLORES = {
-  ALTO: '#ff5b48', MEDIO: '#ffb547', BAJO: '#34d6b0',
-  NO_EVALUADO: '#94a3b8', PENDIENTE: '#a5b4fc'
-};
-const BASE = {
-  version: 8,
-  sources: {
-    satelite: {
-      type: 'raster', tileSize: 256, maxzoom: 8,
-      tiles: ['https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg'],
-      attribution: '<a href="https://www.earthdata.nasa.gov/data/projects/gibs" target="_blank" rel="noopener">NASA EOSDIS GIBS · Blue Marble</a>'
-    },
-    calles: {
-      type: 'raster', tileSize: 256, maxzoom: 19,
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
-    }
-  },
-  layers: [
-    { id: 'fondo', type: 'background', paint: { 'background-color': '#0b1924' } },
-    { id: 'base-satelite', type: 'raster', source: 'satelite' },
-    { id: 'base-calles', type: 'raster', source: 'calles', layout: { visibility: 'none' } }
-  ]
-};
-
-function geojson(puntos, evaluaciones) {
-  const porId = new Map(evaluaciones.map(e => [e.punto_id, e.nivel]));
-  return { type: 'FeatureCollection', features: puntos
-    .filter(p => Number.isFinite(p.latitud) && Number.isFinite(p.longitud) && Math.abs(p.latitud) <= 90 && Math.abs(p.longitud) <= 180)
-    .map(p => {
-      const nivel = porId.get(p.id) || 'PENDIENTE';
-      return { type: 'Feature', geometry: { type: 'Point', coordinates: [p.longitud, p.latitud] },
-        properties: { id: p.id, nivel, color: COLORES[nivel] || COLORES.PENDIENTE, fuente: p.fuente || '—',
-          fecha: p.fecha || '—', producto: p.producto || '—', confianza: p.confianza ?? 'Sin datos', frp: p.frp ?? 'Sin datos' } };
-    }) };
-}
+import { PERU, VACIO, COLORES, geojson } from './map-data.js';
 
 function detalle(f) {
   const p = f.properties;

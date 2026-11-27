@@ -1,0 +1,45 @@
+# 08. Pruebas automatizadas
+
+Este apartado reúne la evidencia reproducible de pruebas del Sprint 2. Las pruebas de código viven junto a los módulos que validan: `06-implementacion/frontend/src` para Jest y `06-implementacion/backend/app/tests` para Pytest. Esta carpeta concentra el plan, matriz, colección Postman, resúmenes pequeños de cobertura y resultados.
+
+## Ejecución local
+
+En una instancia de pruebas de PostgreSQL/PostGIS y Redis, nunca sobre los datos de demostración del usuario:
+
+```powershell
+cd 06-implementacion/backend
+$env:TEST_DATABASE_URL = 'postgresql://usuario:clave@127.0.0.1:5434/incendios'
+$env:TEST_REDIS_URL = 'redis://:clave@127.0.0.1:6380/0'
+python -m pytest -q app/tests --cov=app --cov-branch
+
+cd ../frontend
+$env:API_BASE_URL = 'http://127.0.0.1:8001'
+$env:TEST_ADMIN_USER = 'admin'
+$env:TEST_ADMIN_PASSWORD = '<clave-de-pruebas>'
+npm run test:coverage
+npm run build
+```
+
+Las pruebas Pytest crean y eliminan únicamente esquemas `test_<uuid>`. Las pruebas Jest de integración requieren una API ya iniciada sobre un esquema aislado. Si `API_BASE_URL` no está definida, esa suite se omite para permitir pruebas unitarias sin servicios externos.
+
+## Resultados de la ejecución del 27/11/2026
+
+| Suite | Resultado | Cobertura |
+| --- | ---: | --- |
+| Jest, unidad e integración REST | 22 aprobadas | 87.93% sentencias, 80.73% ramas, 79.06% funciones, 98.41% líneas |
+| Pytest, unidad e integración PostgreSQL/Redis | 37 aprobadas, 1 advertencia de deprecación | 93.26% sentencias, 72.87% ramas; `coverage.py` total combinado 89% |
+| Build Vite | aprobado | compilación completada |
+
+Los informes completos HTML, LCOV y XML se mantienen como artefactos locales o de CI. Solo los resúmenes JSON pequeños se versionan.
+
+## Contenido
+
+- [Plan de pruebas](PLAN-DE-PRUEBAS.md)
+- [Matriz de pruebas](MATRIZ-DE-PRUEBAS.md)
+- [Resultados](RESULTADOS-PRUEBAS.md)
+- [Colección Postman](postman/Incendios-EDA-Peru.postman_collection.json)
+- [Entorno Postman de ejemplo](postman/Incendios-EDA-Peru.local.example.postman_environment.json)
+- [Resumen Jest](cobertura/jest/coverage-summary.json)
+- [Resumen Pytest](cobertura/pytest/coverage-summary.json)
+
+La automatización se define en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). Sus variables contienen valores de prueba y el workflow publica reportes como artefactos de GitHub Actions.

@@ -1,0 +1,85 @@
+import io
+from urllib.error import HTTPError, URLError
+
+import pytest
+
+from app.adaptadores import fuentes
+from app.adaptadores.fuentes import NASAFirmsAdapter
+
+
+CSV_VALIDO = b'latitude,longitude,acq_date,acq_time,confidence,frp\n-13.1,-74.2,2026-11-27,0315,h,4.2\n'
+
+
+class Respuesta:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def read(self, limite):
+        assert limite == 10_000_001
+        return self.payload
+
+
+def test_firms_exige_clave_y_rango_de_dias():
+    with pytest.raises(RuntimeError, match='MAP_KEY no configurada'):
+        NASAFirmsAdapter(None).obtener(1)
+    with pytest.raises(ValueError, match='Intervalo no permitido'):
+        NASAFirmsAdapter('clave-de-prueba').obtener(6)
+
+
+def test_firms_parsea_csv_y_limita_consulta_al_peru(monkeypatch):
+    llamadas = []
+    def fake(url, timeout):
+        llamadas.append((url, timeout))
+        return Respuesta(CSV_VALIDO)
+    monkeypatch.setattr(fuentes, 'urlopen', fake)
+    filas = NASAFirmsAdapter('clave/de/prueba').obtener(2)
+    assert filas[0]['latitude'] == '-13.1'
+    assert 'VIIRS_NOAA20_NRT/PER/2' in llamadas[0][0]
+    assert llamadas[0][1] == 25
+    assert 'clave%2Fde%2Fprueba' in llamadas[0][0]
+
+
+def test_firms_reintenta_errores_transitorios(monkeypatch):
+    llamadas = 0
+    esperas = []
+    def fake(url, timeout):
+        nonlocal llamadas
+        llamadas += 1
+        if llamadas < 3:
+            raise URLError('conexión temporal')
+        return Respuesta(CSV_VALIDO)
+    monkeypatch.setattr(fuentes, 'urlopen', fake)
+    monkeypatch.setattr(fuentes.time, 'sleep', esperas.append)
+    assert len(NASAFirmsAdapter('clave').obtener(1)) == 1
+    assert llamadas == 3
+    assert esperas == [0.25, 0.5]
+
+
+def test_firms_reintenta_429_y_5xx_pero_no_4xx(monkeypatch):
+    calls = []
+    def forbidden(url, timeout):
+        calls.append(url)
+        raise HTTPError(url, 403, 'forbidden', None, io.BytesIO(b''))
+    monkeypatch.setattr(fuentes, 'urlopen', forbidden)
+    with pytest.raises(RuntimeError, match='CSV válido') as error:
+        NASAFirmsAdapter('secreto-no-visible').obtener(1)
+    assert len(calls) == 1
+    assert 'secreto-no-visible' not in str(error.value)
+
+
+def test_firms_rechaza_csv_con_campos_inesperados(monkeypatch):
+    monkeypatch.setattr(fuentes, 'urlopen', lambda *_args, **_kwargs: Respuesta(b'lat,lon\n1,2\n'))
+    with pytest.raises(RuntimeError, match='CSV válido'):
+        NASAFirmsAdapter('clave').obtener(1)
+
+
+def test_firms_rechaza_respuesta_mayor_al_limite(monkeypatch):
+    monkeypatch.setattr(fuentes, 'urlopen', lambda *_args, **_kwargs: Respuesta(b'x' * 10_000_001))
+    with pytest.raises(RuntimeError, match='CSV válido'):
+        NASAFirmsAdapter('clave').obtener(1)

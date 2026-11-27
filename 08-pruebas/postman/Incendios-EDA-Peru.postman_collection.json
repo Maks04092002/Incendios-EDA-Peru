@@ -1,0 +1,90 @@
+{
+  "info": {
+    "_postman_id": "a78b56c2-0bd9-45d7-8a54-40c9ed49715a",
+    "name": "Incendios EDA Perú — Sprint 2",
+    "description": "Colección derivada de 06-implementacion/openapi.json. Ejecútela exclusivamente contra un entorno local o de pruebas con credenciales ficticias.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Salud",
+      "request": {"method": "GET", "header": [], "url": "{{base_url}}/api/health"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('salud HTTP 200', function () { pm.response.to.have.status(200); });", "pm.expect(pm.response.json().estado).to.eql('ok');"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "02 Login administrador",
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"usuario\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"}, "url": "{{base_url}}/api/auth/login"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('credenciales válidas emiten JWT', function () { pm.response.to.have.status(200); });", "const body = pm.response.json(); pm.expect(body.access_token).to.be.a('string'); pm.environment.set('token', body.access_token);"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "03 Login inválido",
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"usuario\": \"{{username}}\",\n  \"password\": \"clave-invalida\"\n}"}, "url": "{{base_url}}/api/auth/login"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('credencial inválida es 401', function () { pm.response.to.have.status(401); });"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "04 Consultar puntos protegidos",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{base_url}}/api/puntos-calor?limite=100&offset=0"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('lista de puntos', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });", "const points = pm.response.json(); if (points.length) pm.environment.set('point_id', points[0].id);"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "05 Acceso sin token",
+      "request": {"method": "GET", "header": [], "url": "{{base_url}}/api/puntos-calor"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('ruta protegida responde 401', function () { pm.response.to.have.status(401); });"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "06 Validación de límites",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{base_url}}/api/puntos-calor?limite=0"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('límite inválido responde 422', function () { pm.response.to.have.status(422); });"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "07 Ingesta demo",
+      "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"fuente\": \"demo\",\n  \"dias\": 1\n}"}, "url": "{{base_url}}/api/ingesta"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('ingesta aceptada', function () { pm.response.to.have.status(202); });", "pm.expect(pm.response.json()).to.have.property('publicados');"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "08 Estado de ingesta",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{base_url}}/api/ingesta/estado"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('estado administrativo disponible', function () { pm.response.to.have.status(200); });"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "09 Detalle de punto",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{base_url}}/api/puntos-calor/{{point_id}}"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('detalle existente responde 200', function () { pm.response.to.have.status(200); });"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "10 Exportar CSV",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{base_url}}/api/puntos-calor/exportar"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('exportación CSV', function () { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'); });"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "11 Evaluaciones",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{base_url}}/api/evaluaciones?limite=500"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('evaluaciones consultables', function () { pm.response.to.have.status(200); });"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "12 Alertas",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{base_url}}/api/alertas?limite=100"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('alertas consultables', function () { pm.response.to.have.status(200); });"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "13 Capas",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{base_url}}/api/capas"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('estado de capas', function () { pm.response.to.have.status(200); });"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "14 Usuarios administrativos",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{base_url}}/api/admin/usuarios"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('solo administrador', function () { pm.response.to.have.status(200); });", "pm.expect(pm.response.json()[0]).not.to.have.property('hash');"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "15 Configuración administrativa",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{base_url}}/api/admin/configuracion"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('configuración protegida', function () { pm.response.to.have.status(200); });"], "type": "text/javascript"}}]
+    },
+    {
+      "name": "16 Rol analista denegado",
+      "request": {"method": "PATCH", "header": [{"key": "Authorization", "value": "Bearer {{analyst_token}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"alertas_demo\": true\n}"}, "url": "{{base_url}}/api/admin/configuracion"},
+      "event": [{"listen": "test", "script": {"exec": ["pm.test('analista recibe 403', function () { pm.response.to.have.status(403); });"], "type": "text/javascript"}}]
+    }
+  ]
+}

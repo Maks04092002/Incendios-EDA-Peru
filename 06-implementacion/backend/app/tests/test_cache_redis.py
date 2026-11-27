@@ -1,3 +1,9 @@
+import hashlib
+import json
+import os
+import time
+import uuid
+
 import pytest
 from app.infraestructura.cache_redis import ConsultaConCache
 from app.dominio.modelos import DETECTADO, EVALUADO
@@ -50,3 +56,32 @@ def test_namespace(caso):
     a.consultar(DETECTADO,{})
     b=ConsultaConCache(r,c,'otro',15)
     assert b.consultar(DETECTADO,{}) == [{'id':'2'}]
+
+
+@pytest.mark.skipif(not os.getenv('TEST_REDIS_URL'), reason='Configura TEST_REDIS_URL para Redis real')
+def test_redis_real_hit_ttl_expiracion_y_clave_aislada():
+    from redis import Redis
+
+    cliente = Redis.from_url(os.environ['TEST_REDIS_URL'], socket_connect_timeout=1, socket_timeout=1)
+    repo = Repo()
+    namespace = 'pytest-' + uuid.uuid4().hex
+    filtros = {'fuente': 'FIXTURE_DEMO'}
+    normalizado = json.dumps([DETECTADO, filtros, 100, 0], sort_keys=True, separators=(',', ':'), allow_nan=False)
+    clave = f'incendios:consulta:v1:{namespace}:' + hashlib.sha256(normalizado.encode()).hexdigest()
+    cache = ConsultaConCache(repo, cliente, namespace, ttl=2)
+    try:
+        assert cliente.ping() is True
+        cliente.delete(clave)
+        assert not cliente.exists(clave)
+        assert cache.consultar(DETECTADO, filtros) == [{'id': '1'}]
+        assert repo.llamadas == 1
+        assert cliente.ttl(clave) in (1, 2)
+        assert cache.consultar(DETECTADO, filtros) == [{'id': '1'}]
+        assert repo.llamadas == 1
+        time.sleep(2.2)
+        assert not cliente.exists(clave)
+        assert cache.consultar(DETECTADO, filtros) == [{'id': '2'}]
+        assert repo.llamadas == 2
+    finally:
+        cliente.delete(clave)
+        cliente.close()

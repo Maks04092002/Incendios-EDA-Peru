@@ -1,0 +1,124 @@
+name: Verificación Sprint 2
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUNBUFFERED: "1"
+      DATABASE_URL: postgresql://incendios_ci:ci-postgres-password@127.0.0.1:5432/incendios_ci
+      TEST_DATABASE_URL: postgresql://incendios_ci:ci-postgres-password@127.0.0.1:5432/incendios_ci
+      TEST_REDIS_URL: redis://127.0.0.1:6379/0
+      REDIS_URL: redis://127.0.0.1:6379/0
+      CACHE_TTL_SECONDS: "15"
+      DB_AUTO_MIGRATE: "1"
+      DB_SCHEMA: ci_api
+      BROKER_MODE: local
+      ADMIN_PASSWORD: Prueba-CI-Sprint2-2026
+      JWT_SECRET: ci-jwt-secret-solo-pruebas-con-longitud-minima-de-32-caracteres
+      TEST_ADMIN_USER: admin
+      TEST_ADMIN_PASSWORD: Prueba-CI-Sprint2-2026
+      API_BASE_URL: http://127.0.0.1:8001
+    services:
+      postgres:
+        image: postgis/postgis:16-3.7
+        env:
+          POSTGRES_DB: incendios_ci
+          POSTGRES_USER: incendios_ci
+          POSTGRES_PASSWORD: ci-postgres-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U incendios_ci -d incendios_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4-management
+        env:
+          RABBITMQ_DEFAULT_USER: ci
+          RABBITMQ_DEFAULT_PASS: ci-rabbitmq-password
+        ports:
+          - 5672:5672
+          - 15672:15672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 12
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            06-implementacion/backend/requirements*.txt
+
+      - name: Instalar dependencias Python
+        working-directory: 06-implementacion/backend
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt -r requirements-infra.txt
+
+      - name: Ejecutar Pytest con cobertura
+        working-directory: 06-implementacion/backend
+        run: |
+          mkdir -p ../../08-pruebas/cobertura/pytest
+          python -m pytest -q app/tests --cov=app --cov-branch --cov-report=term-missing --cov-report=json:../../08-pruebas/cobertura/pytest/coverage-full.json --cov-report=xml:../../08-pruebas/cobertura/pytest/coverage.xml --cov-report=html:../../08-pruebas/cobertura/pytest/html
+
+      - name: Iniciar API aislada para Jest
+        working-directory: 06-implementacion/backend
+        run: |
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 > ../../api-ci.log 2>&1 &
+          for intento in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8001/api/health > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat ../../api-ci.log
+          exit 1
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: 06-implementacion/frontend/package-lock.json
+
+      - name: Ejecutar Jest y compilar frontend
+        working-directory: 06-implementacion/frontend
+        run: |
+          npm ci
+          npm run test:coverage
+          npm run build
+
+      - name: Publicar reportes de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sprint-2-test-reports
+          if-no-files-found: warn
+          path: |
+            08-pruebas/cobertura
+            api-ci.log
