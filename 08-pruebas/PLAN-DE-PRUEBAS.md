@@ -36,4 +36,4 @@ Salida: todas las pruebas seleccionadas terminan sin fallos, se guardan sus res�
 
 ## Cobertura y exclusiones
 
-Jest cubre `App.jsx`, `api.js` y `map-data.js`. Pytest cubre `app` con ramas y excluye solo `app/tests/*`, ya que esos archivos son el código de prueba y no producto. La cobertura JavaScript y Python se reportan separadas porque sus herramientas y métricas no son intercambiables.
+Jest mide `App.jsx`, `Mapa.jsx`, `api.js` y `map-data.js`; MapLibre se simula para la prueba del componente y el arranque `main.jsx` queda fuera de la medición. Pytest cubre `app` con ramas y excluye solo `app/tests/*`, ya que esos archivos son el código de prueba y no producto. La cobertura JavaScript y Python se reportan separadas porque sus herramientas y métricas no son intercambiables.

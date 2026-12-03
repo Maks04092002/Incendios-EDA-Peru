@@ -16,7 +16,7 @@ Resultados ejecutados el 27/11/2026 en un esquema temporal y servicios locales. 
 | PT-010 | WebGIS / CA-004-01 | Datos, filtros, carga, sesión y ausencia de datos | Representación y estados comprensibles | 7 pruebas de componente aprobadas | Aprobado | Jest `App.test.jsx`, `map-data.test.js` |
 | PT-011 | Redis | Miss, hit, TTL 2 s, expiración y fallback | Claves aisladas y retorno al repositorio | Casos unitarios y Redis real correctos | Aprobado | Pytest `test_cache_redis.py` |
 | PT-012 | RabbitMQ | Topología, ACK, reintento y dead letter | ACK tras handler; `nack` tras 3 fallos | Casos simulados y flujo real validados | Aprobado | Pytest `test_broker_rabbit.py`; `07-infraestructura/VALIDACION-RABBITMQ.md` |
-| PT-013 | NASA FIRMS | CSV Perú simulado, 429/5xx, timeout y clave ausente | Reintentos acotados y error sin secreto | 6 casos aprobados | Aprobado | Pytest `test_firms_adapter.py` |
+| PT-013 | NASA FIRMS | CSV Perú simulado, errores de red, 403, 429, 500, 503 y timeout | Reintentos acotados y error sin secreto | Casos simulados aprobados; consulta externa pendiente | Parcial | Pytest `test_firms_adapter.py` |
 | PT-014 | Contrato | OpenAPI y Swagger | Rutas expuestas | Documentación accesible | Aprobado | Pytest `test_openapi_contract.py`; Jest integración |
 | PT-015 | Postman | Colección API en ambiente local | Ejecución manual reproducible | Colección preparada; no ejecutada con Newman | No ejecutado | `postman/` |
 

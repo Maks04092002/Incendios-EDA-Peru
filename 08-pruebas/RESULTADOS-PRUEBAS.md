@@ -10,7 +10,13 @@
 | Pytest: sentencias / ramas / total combinado | 93.26% / 72.87% / 89% |
 | `npm run build` | aprobado; Vite emitió la advertencia habitual por tamaño de bundle de MapLibre |
 
-La meta técnica propuesta de 80% se alcanza para sentencias y ramas de Jest. Las funciones de la interfaz quedan en 79.06%; el código no cubierto se concentra en rutas de error y callbacks poco frecuentes de `App.jsx`. No se aplicaron exclusiones artificiales.
+Esos porcentajes históricos de Jest solo incluían `App.jsx`, `api.js` y `map-data.js`: omitían `Mapa.jsx`, donde posteriormente se detectó una regresión. No representan la cobertura de todo el frontend.
+
+## Revisión del 2/12/2026
+
+Se restauró la configuración de MapLibre y se añadió una prueba del componente con MapLibre simulado. Jest aprobó **18 pruebas** y omitió **6 de integración** porque no se inició una API aislada para esta revisión. El build Vite terminó correctamente. La cobertura, ahora incluyendo `Mapa.jsx`, fue **79.1%** de sentencias, **77.69%** de ramas, **70.96%** de funciones y **81.88%** de líneas. La prueba simulada no comprueba WebGL ni la descarga real de teselas en un navegador. El resumen JSON refleja esta ejecución; debe repetirse la integración sobre una API y esquema de pruebas aislados.
+
+La ejecución focalizada del backend aprobó **11 pruebas** del adaptador NASA con respuestas simuladas y de expiración del servicio JWT. Incluye HTTP 429, 500, 503, timeout y comprobación de que el error no expone la clave. No se repitió la suite completa de backend con PostgreSQL y Redis para esta revisión.
 
 ## Integración ejecutada
 

@@ -19,7 +19,7 @@ Esta secuencia usa solo el entorno local y datos demo. No presentar las observac
 | 5 | Abrir RabbitMQ Management | Exchange `incendios.eventos`, bindings, tres consumidores y DLQ |
 | 6 | Mostrar PostgreSQL/PostGIS | Registros, SRID 4326, índices y ejecución de `analisis.sql` en solo lectura |
 | 7 | Ejecutar/mostrar Redis | PING autenticado, una clave de consulta, TTL y resultados de `medir.py` |
-| 8 | Ejecutar `npm run test:coverage` | 22 pruebas Jest y porcentajes separados |
+| 8 | Ejecutar `npm run test:coverage` | Pruebas Jest y porcentajes; las seis de integración requieren API y base de prueba aisladas |
 | 9 | Ejecutar Pytest con esquema de prueba | 37 pruebas y cobertura backend |
 | 10 | Abrir GitHub Actions tras el push | Job CI, servicios aislados y artefactos |
 | 11 | Mostrar scripts k6 y matriz | Progresión hasta 2,000 VUs configurada y nivel ejecutado declarado |
@@ -28,9 +28,14 @@ Esta secuencia usa solo el entorno local y datos demo. No presentar las observac
 ## Comandos breves
 
 ```powershell
-# Infraestructura
-cd 07-infraestructura
-./scripts/iniciar.ps1
+# Infraestructura (configurar POSTGRES_PASSWORD según la guía de despliegue)
+Set-Location C:\Incendios-EDA-Peru\07-infraestructura
+docker compose --env-file .env.local -f compose.servicios.yml up -d
+# En terminales separadas, después de preparar las variables, inicie:
+# ./scripts/iniciar.ps1 -Rol api
+# ./scripts/iniciar.ps1 -Rol persistencia
+# ./scripts/iniciar.ps1 -Rol procesamiento
+# ./scripts/iniciar.ps1 -Rol alertas
 
 # Análisis SQL de solo lectura
 Get-Content postgresql/analisis.sql | docker exec -i 06-implementacion-postgres-1 psql -U incendios -d incendios

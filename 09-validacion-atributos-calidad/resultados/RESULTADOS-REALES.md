@@ -6,7 +6,7 @@ Las pruebas se realizaron el 27/11/2026 contra servicios locales autorizados: Fa
 
 ## Lecturas REST con y sin Redis
 
-Experimento controlado: 30 consultas al mismo endpoint `GET /api/puntos-calor?limite=100&offset=0`, cuatro registros por consulta, API sin frontend activo. El script verificó el modo configurado en `/api/health`; para el modo con caché comprobó PING, clave y TTL.
+Experimento controlado: una consulta inicial y 30 muestras al mismo endpoint `GET /api/puntos-calor?limite=100&offset=0`, cuatro registros por consulta, API sin frontend activo. El script verificó el modo configurado en `/api/health`; para el modo con caché comprobó PING, clave y TTL.
 
 | Métrica | Sin caché | Con caché | Cambio |
 | --- | ---: | ---: | ---: |
@@ -16,7 +16,7 @@ Experimento controlado: 30 consultas al mismo endpoint `GET /api/puntos-calor?li
 | p99 | 167.806 ms | 115.683 ms | -31.06% |
 | Primera consulta | 146.659 ms | 245.524 ms | calentamiento, no comparable aisladamente |
 
-Redis respondió `PONG`, se observó un cache hit y TTL restante de 13 segundos (configuración 15 s). La lectura sin caché tuvo `cache_configurada=false`. Las muestras completas están en `07-infraestructura/evidencias/`.
+Redis respondió `PONG` y se observó una clave vigente con TTL restante de 13 segundos (configuración 15 s). Esa comprobación no cuantifica hits por petición. La lectura sin caché tuvo `cache_configurada=false`. Las muestras completas están en `07-infraestructura/evidencias/`.
 
 La línea histórica aportada antes de este experimento es distinta y se conserva sin alterar: 30 consultas sin Redis, primera 196.537 ms, media 70.977 ms, p50 67.760 ms y p95 97.682 ms. No se usa para la comparación controlada porque las condiciones no son equivalentes.
 
@@ -28,7 +28,7 @@ No se simuló un reinicio de consumidor ni se midió tiempo de recuperación. El
 
 ## Pruebas automatizadas relacionadas
 
-- Jest: 22 aprobadas; 87.93% sentencias, 80.73% ramas, 79.06% funciones y 98.41% líneas para código JavaScript medido.
+- Jest: el 27/11 aprobó 22 pruebas con 87.93% de sentencias sobre archivos que excluían el mapa. El 2/12, incluyendo `Mapa.jsx`, aprobó 18 pruebas y omitió 6 integraciones; cobertura: 79.1% sentencias, 77.69% ramas, 70.96% funciones y 81.88% líneas.
 - Pytest: 37 aprobadas; Python 93.26% sentencias y 72.87% ramas (89% en total combinado reportado por coverage.py).
 
 ## k6 y máxima concurrencia

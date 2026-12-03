@@ -10,8 +10,8 @@ Esta carpeta traduce los escenarios del Sprint 1 a pruebas reproducibles y regis
 | EC-ESC-01 Escalabilidad | Cumple parcialmente | Smoke k6 a 1 VU ejecutado; no hay medición con múltiples consumidores ni múltiples instancias. |
 | EC-FIA-01 Fiabilidad | Cumple parcialmente | Flujo RabbitMQ real, ACK, deduplicación y DLQ vacío; reinicio controlado no medido. |
 | EC-DIS-01 Disponibilidad | Cumple parcialmente | Fallback Redis y lógica de reconexión cubiertos por pruebas; no se midió MTTR ni disponibilidad. |
-| EC-SEG-01 Seguridad | Cumple en el alcance probado | 401/403, JWT inválido, rol y validación de entradas aprobados en pruebas aisladas. |
-| EC-MAN-01 Mantenibilidad | Cumple parcialmente | Cobertura reproducible: Jest 87.93% sentencias y Pytest 93.26%; no se ejecutó el cambio controlado de adaptador. |
+| EC-SEG-01 Seguridad | Cumple parcialmente | 401/403, JWT inválido y expirado a nivel unitario probados; faltan expiración por HTTP, CORS y cada ruta sensible con rol analista. |
+| EC-MAN-01 Mantenibilidad | Cumple parcialmente | Jest con mapa: 79.1% sentencias; Pytest histórico: 93.26%. No se ejecutó el cambio controlado de adaptador. |
 | EC-INT-01 Interoperabilidad | Cumple parcialmente | OpenAPI, eventos, CSV simulado y adaptador NASA con mocks; no hubo consulta NASA real. |
 | EC-USA-01 Usabilidad | No ejecutado | Hay pruebas automatizadas de UI, pero no una evaluación con usuarios ni cuestionario. |
 

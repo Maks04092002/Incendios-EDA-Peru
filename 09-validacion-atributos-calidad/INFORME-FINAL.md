@@ -29,7 +29,7 @@ Se ejecutó un smoke test k6 a 1 VU. No se realizó carga k6 por encima de ese n
 
 ### Rendimiento y datos
 
-En 30 lecturas controladas de cuatro registros, Redis redujo la media de 123.395 ms a 80.624 ms (34.66%), p50 de 123.092 ms a 79.482 ms (35.43%) y p95 de 159.511 ms a 112.767 ms (29.30%). Se verificó `PONG`, un hit y TTL de 13 segundos sobre una configuración de 15 s. La primera lectura con caché fue más lenta por calentamiento y no se usa como conclusión de rendimiento.
+En 30 muestras controladas posteriores a una primera lectura, Redis redujo la media de 123.395 ms a 80.624 ms (34.66%), p50 de 123.092 ms a 79.482 ms (35.43%) y p95 de 159.511 ms a 112.767 ms (29.30%). Se verificó `PONG` y una clave vigente con TTL de 13 segundos sobre una configuración de 15 s; esta comprobación no cuantifica los hits. La primera lectura se informa separadamente.
 
 PostgreSQL/PostGIS mostró índices para fecha/fuente/punto y GiST de geometría. El `EXPLAIN (ANALYZE, BUFFERS)` observó un Bitmap Index/Heap Scan para la consulta no espacial y un Index Scan con `ST_Intersects` para el filtro espacial. La tabla tenía sólo ocho registros, de modo que el plan prueba la selección de índice en esta muestra pero no capacidad a escala.
 
@@ -43,7 +43,7 @@ Los tests cubren reconexión transitoria, tres intentos de handler y NACK hacia 
 
 La API rechazó solicitudes sin token, JWT inválido y credenciales erróneas (401); impidió que un analista modificara configuración administrativa (403); y validó entradas no permitidas (422). Las rutas administrativas evaluadas no dejaron hashes en listados de usuarios. Estas comprobaciones completan los casos definidos para el alcance, sin sustituir una revisión de seguridad especializada.
 
-Jest aprobó 22 pruebas con 87.93% de sentencias, 80.73% de ramas, 79.06% de funciones y 98.41% de líneas. Pytest aprobó 37 pruebas; coverage.py informó 93.26% de sentencias y 72.87% de ramas. El adaptador NASA FIRMS fue validado con CSV representativo y mocks: valida Perú, formato, límite de bytes, timeout y reintentos, pero no se invocó la API externa por no haber clave autorizada.
+El 27/11 Jest aprobó 22 pruebas con 87.93% de sentencias y 80.73% de ramas sobre un conjunto que excluía `Mapa.jsx`. El 2/12 se corrigió e incorporó el mapa a la medición: 18 pruebas aprobaron, 6 de integración se omitieron sin API aislada, y la cobertura fue 79.1% de sentencias, 77.69% de ramas, 70.96% de funciones y 81.88% de líneas. Pytest aprobó 37 pruebas el 27/11; coverage.py informó 93.26% de sentencias y 72.87% de ramas. En la revisión se aprobaron 11 casos focalizados del adaptador NASA y el servicio JWT, incluyendo HTTP 429/5xx y timeout simulados y un JWT vencido. No se invocó la API externa NASA por no haber clave autorizada.
 
 ## 5. Escalabilidad y k6
 

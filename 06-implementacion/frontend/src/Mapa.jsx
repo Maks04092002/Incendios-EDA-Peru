@@ -7,6 +7,27 @@ maplibregl.setWorkerUrl(workerUrl);
 
 import { PERU, VACIO, COLORES, geojson } from './map-data.js';
 
+const BASE = {
+  version: 8,
+  sources: {
+    satelite: {
+      type: 'raster', tileSize: 256, maxzoom: 8,
+      tiles: ['https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg'],
+      attribution: '<a href="https://www.earthdata.nasa.gov/data/projects/gibs" target="_blank" rel="noopener">NASA EOSDIS GIBS · Blue Marble</a>'
+    },
+    calles: {
+      type: 'raster', tileSize: 256, maxzoom: 19,
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    }
+  },
+  layers: [
+    { id: 'fondo', type: 'background', paint: { 'background-color': '#0b1924' } },
+    { id: 'base-satelite', type: 'raster', source: 'satelite' },
+    { id: 'base-calles', type: 'raster', source: 'calles', layout: { visibility: 'none' } }
+  ]
+};
+
 function detalle(f) {
   const p = f.properties;
   const div = document.createElement('div');

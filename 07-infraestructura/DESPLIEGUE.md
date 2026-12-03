@@ -17,21 +17,23 @@ Desde `07-infraestructura`, ejecutar:
 ./scripts/preparar.ps1
 ```
 
-El script crea `.env.local` a partir de `.env.example`. Complete allí contraseñas locales fuertes, `DATABASE_URL`, `JWT_SECRET`, `RABBITMQ_PASSWORD` y `REDIS_PASSWORD`. No copie ese archivo a Git ni a evidencias.
+El script solicita la contraseña actual de PostgreSQL, crea `.env.local` con la URL y genera secretos locales para RabbitMQ, Redis y JWT. Si el archivo ya existe, lo conserva. No copie ese archivo a Git ni a evidencias. Para cambiar su contenido, consulte primero las consecuencias de modificar credenciales en servicios existentes.
 
 ## 2. Iniciar los servicios
 
 PostgreSQL/PostGIS mantiene su Compose del apartado 06:
 
 ```powershell
-Set-Location ../06-implementacion
+Set-Location C:\Incendios-EDA-Peru\06-implementacion
+$pg = Read-Host 'Contraseña PostgreSQL local' -AsSecureString
+$env:POSTGRES_PASSWORD = [System.Net.NetworkCredential]::new('', $pg).Password
 docker compose -f compose.postgis.yml up -d
 ```
 
 RabbitMQ y Redis se levantan desde infraestructura:
 
 ```powershell
-Set-Location ../07-infraestructura
+Set-Location C:\Incendios-EDA-Peru\07-infraestructura
 docker compose --env-file .env.local -f compose.servicios.yml up -d
 docker compose --env-file .env.local -f compose.servicios.yml ps
 ```
@@ -40,24 +42,26 @@ Puertos locales esperados: PostgreSQL `5434`, RabbitMQ AMQP `5673`, RabbitMQ Man
 
 ## 3. Configurar y arrancar la API
 
-En otra consola, cargue las variables privadas de `.env.local` y use `BROKER_MODE=rabbitmq` para el recorrido EDA remoto. El backend migra solo el esquema configurado por `DB_SCHEMA` cuando `DB_AUTO_MIGRATE=1`.
+En otra consola, ejecute el iniciador con el rol `api`: este carga `.env.local`, configura RabbitMQ y Redis y arranca FastAPI. En un esquema nuevo, la primera ejecución también necesita una contraseña inicial para el administrador (12 a 128 caracteres). El backend migra el esquema configurado por `DB_SCHEMA` cuando `DB_AUTO_MIGRATE=1`.
 
 ```powershell
-Set-Location ../06-implementacion/backend
-& .\.venv\Scripts\Activate.ps1
-uvicorn app.main:app --host 127.0.0.1 --port 8001
+Set-Location C:\Incendios-EDA-Peru\07-infraestructura
+$admin = Read-Host 'Contraseña inicial admin si el esquema es nuevo' -AsSecureString
+$env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $admin).Password
+./scripts/iniciar.ps1 -Rol api
 ```
 
 Compruebe `http://127.0.0.1:8001/api/health` y `http://127.0.0.1:8001/docs`. El campo `cache_configurada` indica que la API recibió `REDIS_URL`; no sustituye un PING autenticado.
 
 ## 4. Ejecutar consumidores RabbitMQ
 
-Abra tres consolas con las mismas variables de entorno y ejecute una por consumidor:
+Tras iniciar la API y crear el administrador, abra tres consolas y ejecute un comando por consola. Cada iniciador carga las variables de `.env.local`:
 
 ```powershell
-python -m app.worker persistencia
-python -m app.worker procesamiento
-python -m app.worker alertas
+Set-Location C:\Incendios-EDA-Peru\07-infraestructura
+./scripts/iniciar.ps1 -Rol persistencia
+# En otra consola: ./scripts/iniciar.ps1 -Rol procesamiento
+# En otra consola: ./scripts/iniciar.ps1 -Rol alertas
 ```
 
 En `http://127.0.0.1:15673` se deben observar las colas `incendios.persistencia`, `incendios.procesamiento` e `incendios.alertas` con consumidores activos. La UI requiere las credenciales locales de RabbitMQ.
@@ -65,14 +69,17 @@ En `http://127.0.0.1:15673` se deben observar las colas `incendios.persistencia`
 ## 5. Verificación segura
 
 ```powershell
-# Redis: utilice la variable local, sin imprimirla.
-docker compose --env-file .env.local -f ../../07-infraestructura/compose.servicios.yml exec redis sh -lc 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping'
+# Desde la carpeta 07: Redis utiliza la variable local sin imprimirla.
+Set-Location C:\Incendios-EDA-Peru\07-infraestructura
+docker compose --env-file .env.local -f compose.servicios.yml exec redis sh -lc 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping'
 
 # PostgreSQL: el script es exclusivamente de lectura.
-Get-Content ../../07-infraestructura/postgresql/analisis.sql | docker compose -f ../compose.postgis.yml exec -T postgres psql -U incendios -d incendios
+Get-Content postgresql/analisis.sql | docker exec -i 06-implementacion-postgres-1 psql -U incendios -d incendios
 ```
 
 Para las pruebas de integración, defina `TEST_DATABASE_URL` y `TEST_REDIS_URL` contra recursos locales. Pytest crea y elimina sus propios esquemas `test_*`; el recorrido EDA documentado usó un esquema temporal específico. No apunte pruebas destructivas a datos de aplicación.
+
+La caché de consultas puede devolver un resultado anterior o parcial hasta que expire su TTL (15 segundos por defecto), por ejemplo si se consulta mientras la ingesta sigue procesándose. Espere ese intervalo para observar todos los puntos recién persistidos.
 
 ## 6. Detener el entorno
 

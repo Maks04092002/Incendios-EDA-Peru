@@ -61,7 +61,7 @@ def test_firms_reintenta_errores_transitorios(monkeypatch):
     assert esperas == [0.25, 0.5]
 
 
-def test_firms_reintenta_429_y_5xx_pero_no_4xx(monkeypatch):
+def test_firms_no_reintenta_http_403(monkeypatch):
     calls = []
     def forbidden(url, timeout):
         calls.append(url)
@@ -71,6 +71,35 @@ def test_firms_reintenta_429_y_5xx_pero_no_4xx(monkeypatch):
         NASAFirmsAdapter('secreto-no-visible').obtener(1)
     assert len(calls) == 1
     assert 'secreto-no-visible' not in str(error.value)
+
+
+@pytest.mark.parametrize('codigo', [429, 500, 503])
+def test_firms_reintenta_http_temporal(monkeypatch, codigo):
+    llamadas = []
+    esperas = []
+    def temporal(url, timeout):
+        llamadas.append(codigo)
+        if len(llamadas) < 3:
+            raise HTTPError(url, codigo, 'temporal', None, io.BytesIO(b''))
+        return Respuesta(CSV_VALIDO)
+    monkeypatch.setattr(fuentes, 'urlopen', temporal)
+    monkeypatch.setattr(fuentes.time, 'sleep', esperas.append)
+    assert len(NASAFirmsAdapter('clave-de-prueba').obtener(1)) == 1
+    assert len(llamadas) == 3
+    assert esperas == [0.25, 0.5]
+
+
+def test_firms_agota_reintentos_por_timeout_sin_exponer_clave(monkeypatch):
+    llamadas = []
+    def timeout(url, timeout):
+        llamadas.append(timeout)
+        raise TimeoutError('fallo simulado')
+    monkeypatch.setattr(fuentes, 'urlopen', timeout)
+    monkeypatch.setattr(fuentes.time, 'sleep', lambda _: None)
+    with pytest.raises(RuntimeError) as error:
+        NASAFirmsAdapter('clave-de-prueba').obtener(1)
+    assert len(llamadas) == 3
+    assert 'clave-de-prueba' not in str(error.value)
 
 
 def test_firms_rechaza_csv_con_campos_inesperados(monkeypatch):

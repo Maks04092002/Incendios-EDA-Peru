@@ -10,7 +10,7 @@ export function geojson(puntos = [], evaluaciones = []) {
   return { type: 'FeatureCollection', features: puntos
     .filter(p => Number.isFinite(p.latitud) && Number.isFinite(p.longitud) && Math.abs(p.latitud) <= 90 && Math.abs(p.longitud) <= 180)
     .map(p => {
-      const nivel = porId.get(p.id) || 'PENDIENTE';
+      const nivel = porId.has(p.id) ? (porId.get(p.id) ?? 'NO_EVALUADO') : 'PENDIENTE';
       return { type: 'Feature', geometry: { type: 'Point', coordinates: [p.longitud, p.latitud] },
         properties: { id: p.id, nivel, color: COLORES[nivel] || COLORES.PENDIENTE, fuente: p.fuente || '—',
           fecha: p.fecha || '—', producto: p.producto || '—', confianza: p.confianza ?? 'Sin datos', frp: p.frp ?? 'Sin datos' } };

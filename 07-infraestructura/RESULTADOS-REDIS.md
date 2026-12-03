@@ -34,7 +34,7 @@ La ejecución completa de backend del 27/11/2026 obtuvo **37 aprobadas** y no om
 
 ## Medición controlada
 
-Endpoint y volumen equivalentes: `GET /api/puntos-calor?limite=100&offset=0`, cuatro registros, 30 solicitudes por modo, sin consultas automáticas del frontend.
+Endpoint y volumen equivalentes: `GET /api/puntos-calor?limite=100&offset=0`, cuatro registros, una primera solicitud más 30 muestras por modo, sin consultas automáticas del frontend. La primera se informa por separado y no integra los percentiles.
 
 | Métrica | Sin caché | Con caché | Reducción |
 | --- | ---: | ---: | ---: |
@@ -46,7 +46,7 @@ Endpoint y volumen equivalentes: `GET /api/puntos-calor?limite=100&offset=0`, cu
 | p99 | 167.806 ms | 115.683 ms | — |
 | Máximo | 167.806 ms | 115.683 ms | — |
 
-En modo cacheado se verificaron `cache_configurada=true`, `redis_ping=true`, hit confirmado y TTL restante de 13 s. En modo sin caché se verificaron `cache_configurada=false` y `redis_ping=false`. La primera respuesta cacheada fue 245.524 ms frente a 146.659 ms sin caché, consistente con calentamiento y construcción de la conexión; por ello se informa separadamente de los percentiles de la muestra total.
+En modo cacheado se verificaron `cache_configurada=true`, `redis_ping=true`, una clave vigente al finalizar y TTL restante de 13 s. El campo histórico `cache_hit_confirmado` expresa esa comprobación de clave y TTL; no mide cuántas peticiones fueron servidas desde Redis. El comportamiento de hit se comprobó por separado mediante pruebas del adaptador. En modo sin caché se verificó `cache_configurada=false`; `redis_ping=false` indica que no se realizó PING en ese modo. La primera respuesta cacheada fue 245.524 ms frente a 146.659 ms sin caché; se informa separadamente de los percentiles de las 30 muestras.
 
 ## Evidencia histórica preservada
 
@@ -55,9 +55,13 @@ El usuario entregó previamente una ejecución sin Redis: 30 consultas, cuatro r
 ## Reproducción
 
 ```powershell
-python redis/medir.py --modo con-cache --n 30 --salida evidencias/redis-con-cache-fecha
-python redis/medir.py --modo sin-cache --n 30 --salida evidencias/redis-sin-cache-fecha
-python redis/comparar.py --sin-cache evidencias/redis-sin-cache-fecha.json --con-cache evidencias/redis-con-cache-fecha.json --salida evidencias/comparacion-redis-fecha
+# Desde 07, cargue las variables privadas en la consola del medidor.
+. ./scripts/entorno.ps1
+# Inicie la API con caché en otra terminal: ./scripts/iniciar.ps1 -Rol api
+python redis/medir.py --modo con-cache --n 30 --json evidencias/redis-con-cache-fecha.json --csv evidencias/redis-con-cache-fecha.csv
+# Reiniciar la API con ./scripts/iniciar.ps1 -Rol api -SinCache antes de medir sin Redis.
+python redis/medir.py --modo sin-cache --n 30 --json evidencias/redis-sin-cache-fecha.json --csv evidencias/redis-sin-cache-fecha.csv
+python redis/comparar.py --sin-cache evidencias/redis-sin-cache-fecha.json --con-cache evidencias/redis-con-cache-fecha.json --salida evidencias/comparacion-redis-fecha.json
 ```
 
 El script exige que el modo declarado coincida con la configuración observada de la API. Cargue URL, token y secretos mediante variables privadas; los archivos resultantes no deben contenerlos.

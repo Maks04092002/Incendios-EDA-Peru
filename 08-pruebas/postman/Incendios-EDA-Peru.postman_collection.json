@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a78b56c2-0bd9-45d7-8a54-40c9ed49715a",
     "name": "Incendios EDA Perú — Sprint 2",
-    "description": "Colección derivada de 06-implementacion/openapi.json. Ejecútela exclusivamente contra un entorno local o de pruebas con credenciales ficticias.",
+    "description": "Colección derivada de 06-implementacion/openapi.json. Ejecútela contra un entorno de pruebas aislado con credenciales ficticias. Antes de ejecutar toda la colección, tenga puntos demo ya persistidos: la solicitud 04 captura point_id antes de la ingesta 07. Para la solicitud 16, obtenga el JWT de un analista de prueba y configúrelo temporalmente como analyst_token. No exporte tokens o contraseñas reales. La colección aún no ha sido ejecutada con Newman.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [

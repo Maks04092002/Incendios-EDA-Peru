@@ -28,6 +28,13 @@ describe('transformación de observaciones a GeoJSON', () => {
     expect(feature.properties).toMatchObject({ nivel: 'PENDIENTE', color: COLORES.PENDIENTE, fuente: '—', fecha: '—', producto: '—', frp: 'Sin datos' });
   });
 
+  it('distingue una evaluación sin nivel de una observación pendiente', () => {
+    const points = [{ id: 'evaluado', longitud: -70, latitud: -10 }, { id: 'pendiente', longitud: -71, latitud: -11 }];
+    const features = geojson(points, [{ punto_id: 'evaluado', nivel: null, estado: 'NO_EVALUADO' }]).features;
+    expect(features[0].properties).toMatchObject({ nivel: 'NO_EVALUADO', color: COLORES.NO_EVALUADO });
+    expect(features[1].properties).toMatchObject({ nivel: 'PENDIENTE', color: COLORES.PENDIENTE });
+  });
+
   it('no genera elementos si no hay observaciones', () => {
     expect(geojson([], [])).toEqual(VACIO);
   });

@@ -1,7 +1,7 @@
 import { login, consultarPuntos, esperarSegundos, nivelSolicitado } from './_common.js';
 
-const target = nivelSolicitado(50);
-// Progresión reversible. Iniciar con SCENARIO_VUS=50; aumentar solo tras revisar resultados y recursos.
+const target = nivelSolicitado(1);
+// Iniciar con 1 VU; aumentar SCENARIO_VUS solo tras revisar resultados y recursos.
 export const options = {
   scenarios: {
     estres_progresivo: {

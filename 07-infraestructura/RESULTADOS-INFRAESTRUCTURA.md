@@ -35,7 +35,7 @@ Esto valida publicación, entrega, procesamiento, reconocimiento y persistencia 
 
 ## Redis bajo condiciones equivalentes
 
-El endpoint fue `GET /api/puntos-calor?limite=100&offset=0`, con cuatro registros, 30 solicitudes por modo y sin frontend activo. La medición verificó el modo efectivo por `/api/health`, y en el modo con caché verificó también `PING`, clave y TTL.
+El endpoint fue `GET /api/puntos-calor?limite=100&offset=0`, con cuatro registros, una consulta inicial y 30 muestras por modo, sin frontend activo. La medición verificó el modo efectivo por `/api/health`, y en el modo con caché verificó también `PING`, clave y TTL. La existencia de la clave no cuantifica los hits del servidor.
 
 | Métrica | Sin caché | Con Redis | Cambio |
 | --- | ---: | ---: | ---: |
@@ -44,7 +44,7 @@ El endpoint fue `GET /api/puntos-calor?limite=100&offset=0`, con cuatro registro
 | p95 | 159.511 ms | 112.767 ms | -29.30% |
 | Primera consulta | 146.659 ms | 245.524 ms | no comparable por inicialización |
 
-La primera petición con Redis incluyó coste de calentamiento. En el conjunto total de 30 solicitudes el modo cacheado tuvo menor latencia. La evidencia histórica entregada por el usuario (`196.537 ms` primera consulta, media `70.977 ms`, p50 `67.760 ms`, p95 `97.682 ms`, sin Redis) se conserva como referencia histórica y no se mezcla con este experimento controlado.
+La primera petición con Redis incluyó coste de calentamiento. En las 30 muestras posteriores el modo cacheado tuvo menor latencia. La evidencia histórica entregada por el usuario (`196.537 ms` primera consulta, media `70.977 ms`, p50 `67.760 ms`, p95 `97.682 ms`, sin Redis) se conserva como referencia histórica y no se mezcla con este experimento controlado.
 
 ## Hallazgos y acciones
 

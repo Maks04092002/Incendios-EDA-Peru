@@ -4,7 +4,7 @@ Proyecto académico de Arquitectura de Software (IS-488, UNSCH) para el monitore
 
 ## Estado del Sprint 2
 
-El incremento local está implementado y validado en PostgreSQL/PostGIS, RabbitMQ y Redis. Las pruebas automatizadas se ejecutaron el 27 de noviembre de 2026: Jest aprobó 22 pruebas y Pytest 37. Los resultados y límites se detallan en [ESTADO-SPRINT-2.md](ESTADO-SPRINT-2.md), [07-infraestructura](07-infraestructura/README.md), [08-pruebas](08-pruebas/README.md) y [09-validacion-atributos-calidad](09-validacion-atributos-calidad/README.md).
+El incremento local se ha probado con PostgreSQL/PostGIS, RabbitMQ y Redis. La revisión del 2 de diciembre corrigió el mapa y amplió la cobertura medida; siguen pendientes varias validaciones de calidad y NASA FIRMS externo. Los resultados y límites se detallan en [ESTADO-SPRINT-2.md](ESTADO-SPRINT-2.md), [07-infraestructura](07-infraestructura/README.md), [08-pruebas](08-pruebas/README.md) y [09-validacion-atributos-calidad](09-validacion-atributos-calidad/README.md).
 
 ```mermaid
 flowchart LR
@@ -52,32 +52,31 @@ GUIA-DEMO-SPRINT-2.md               Secuencia de exposición
 Requiere Docker Desktop, Python 3.12 o compatible, Node.js 24 o compatible y PowerShell. Las claves viven solo en archivos `.env.local`, que no se versionan.
 
 ```powershell
-cd 07-infraestructura
+Set-Location C:\Incendios-EDA-Peru\06-implementacion
+$pg = Read-Host 'Contraseña PostgreSQL local' -AsSecureString
+$env:POSTGRES_PASSWORD = [System.Net.NetworkCredential]::new('', $pg).Password
+docker compose -f compose.postgis.yml up -d
+Set-Location C:\Incendios-EDA-Peru\07-infraestructura
 ./scripts/preparar.ps1
-./scripts/iniciar.ps1
-
-cd ../06-implementacion/backend
-.\.venv\Scripts\Activate.ps1
-$env:DATABASE_URL = 'postgresql://...'
-$env:ADMIN_PASSWORD = 'definir-en-entorno-local'
-$env:JWT_SECRET = 'definir-un-secreto-de-al-menos-32-caracteres'
-$env:BROKER_MODE = 'rabbitmq'
-$env:RABBITMQ_URL = 'amqp://...'
-uvicorn app.main:app --host 127.0.0.1 --port 8001
+docker compose --env-file .env.local -f compose.servicios.yml up -d
+# Solo para crear la cuenta admin inicial de un esquema nuevo:
+$admin = Read-Host 'Contraseña inicial de admin (12 a 128 caracteres)' -AsSecureString
+$env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $admin).Password
+./scripts/iniciar.ps1 -Rol api
 ```
 
-En otra terminal, iniciar cada consumidor RabbitMQ:
+En tres terminales separadas, desde `C:\Incendios-EDA-Peru\07-infraestructura`, iniciar un consumidor por terminal después de que la API haya creado el administrador inicial:
 
 ```powershell
-python -m app.worker persistencia
-python -m app.worker procesamiento
-python -m app.worker alertas
+./scripts/iniciar.ps1 -Rol persistencia
+./scripts/iniciar.ps1 -Rol procesamiento
+./scripts/iniciar.ps1 -Rol alertas
 ```
 
 Para el WebGIS:
 
 ```powershell
-cd 06-implementacion/frontend
+Set-Location C:\Incendios-EDA-Peru\06-implementacion\frontend
 Copy-Item .env.example .env.local
 npm ci
 npm run dev
@@ -111,8 +110,10 @@ Resultados reales del 27/11/2026:
 
 | Suite | Resultado | Cobertura |
 |---|---:|---|
-| Jest | 22 aprobadas | sentencias 87.93%, ramas 80.73%, funciones 79.06%, líneas 98.41% |
+| Jest, 27/11, sin medir `Mapa.jsx` | 22 aprobadas | sentencias 87.93%, ramas 80.73%, funciones 79.06%, líneas 98.41% |
 | Pytest | 37 aprobadas, 1 advertencia | sentencias 93.26%, ramas 72.87%, total combinado mostrado por coverage 89% |
+
+El 2/12 se repitió Jest incluyendo `Mapa.jsx`: 18 pruebas aprobadas y 6 de integración omitidas al no iniciar una API aislada. La cobertura fue 79.1% de sentencias, 77.69% de ramas, 70.96% de funciones y 81.88% de líneas. La prueba del mapa simula MapLibre y no verifica WebGL ni la descarga de teselas en un navegador real.
 
 Los resúmenes pequeños se conservan en Git; los reportes HTML y XML se generan localmente o como artefactos de CI. Véase [08-pruebas/RESULTADOS-PRUEBAS.md](08-pruebas/RESULTADOS-PRUEBAS.md).
 

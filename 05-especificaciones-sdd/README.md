@@ -1,5 +1,7 @@
 # 05. Especificaciones SDD — Sprint 2
 
+> **Estado posterior:** estos documentos conservan la especificación inicial. Para el estado de implementación, pruebas ejecutadas y criterios pendientes, consulte la [matriz actual de pruebas](../08-pruebas/MATRIZ-DE-PRUEBAS.md) y el [estado del Sprint 2](../ESTADO-SPRINT-2.md).
+
 **Proyecto:** Diseño, implementación y despliegue de una arquitectura de software orientada a eventos para el monitoreo de puntos de calor satelitales y generación de alertas de riesgo de incendios forestales en el Perú.  
 **Curso:** Arquitectura de Software (IS-488) · UNSCH · 2026-II  
 **Versión:** 0.1 — especificación inicial, pendiente de implementación y validación.

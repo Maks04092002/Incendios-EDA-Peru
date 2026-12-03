@@ -14,7 +14,7 @@ Las pruebas de integración aisladas verificaron los siguientes casos no destruc
 | Usuario desactivado intenta consultar | 401 | `test_autorizacion_y_auditoria` |
 | Usuarios listados sin hash | aprobado | `test_autorizacion_y_auditoria` |
 
-Los siete casos definidos se aprobaron; para el alcance de `M-SEG-01` se obtuvo 100% de autorizaciones esperadas. La inspección de rutas cubrió los endpoints administrativos definidos en OpenAPI y no identificó una ruta administrativa accesible al analista dentro de esos casos. Esto no equivale a una auditoría de vulnerabilidades, pruebas de penetración ni certificación de seguridad.
+Los siete casos anteriores se aprobaron. Una prueba unitaria adicional verificó que el servicio JWT rechaza un token expirado; falta comprobar ese caso mediante HTTP. Solo se probó explícitamente el acceso del analista a la modificación de configuración; eso no demuestra que todas las rutas administrativas rechacen ese rol. Quedan pendientes las pruebas de CORS y autorización de cada ruta sensible. Esto no equivale a una auditoría de vulnerabilidades ni certificación de seguridad.
 
 ## Protección de secretos
 
