@@ -40,21 +40,104 @@ export default function App(){
   async function exportar(){try{const r=await api('/api/puntos-calor/exportar?'+filtro(),token);const u=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=u;a.download='puntos-calor.csv';a.click();URL.revokeObjectURL(u);}catch(e){fallo(e);}}
   async function crear(e){e.preventDefault();try{await json('/api/admin/usuarios',token,{method:'POST',body:JSON.stringify({usuario:nuevo,password:nuevaClave,rol:nuevoRol})});setNuevo('');setNuevaClave('');await actualizar();}catch(e){fallo(e);}}
   async function editar(u,rol,activo){try{await json('/api/admin/usuarios/'+encodeURIComponent(u.usuario),token,{method:'PATCH',body:JSON.stringify({rol,activo})});await actualizar();}catch(e){fallo(e);}}
-  if(!token)return <main className="login"><h1>Incendios EDA Perú</h1><p>Prototipo académico de monitoreo satelital.</p><form onSubmit={login}><label>Usuario<input value={usuario} onChange={e=>setUsuario(e.target.value)} required/></label><label>Contraseña<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button disabled={busy}>Iniciar sesión</button></form>{error&&<p role="alert" className="error">{error}</p>}</main>;
+  if (!token) return (
+    <main className="login">
+      <span className="marca-simbolo" aria-hidden="true"/>
+      <h1>Incendios EDA Perú</h1>
+      <p>Prototipo académico de monitoreo satelital.</p>
+      <form onSubmit={login}>
+        <label>Usuario<input autoComplete="username" value={usuario} onChange={e=>setUsuario(e.target.value)} required/></label>
+        <label>Contraseña<input autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>
+        <button disabled={busy}>Iniciar sesión</button>
+      </form>
+      {error && <p role="alert" className="error">{error}</p>}
+    </main>
+  );
   const niveles=new Map(evaluaciones.map(e=>[e.punto_id,e.nivel??'NO EVALUADO']));
-  return <main className="dashboard"><header><div><h1>Incendios EDA Perú</h1><p>Centro de monitoreo geoespacial · Sesión: {rol}</p></div><button className="sec" onClick={cerrar}>Cerrar sesión</button></header>
-  <nav className="navegacion" aria-label="Secciones"><a href="#observaciones">Monitoreo</a><a href="#alertas">Alertas</a>{rol==='admin'&&<><a href="#ingesta">Ingesta</a><a href="#administracion">Administración</a></>}</nav>
-  <p className="aviso">Prototipo experimental. Los puntos de calor no confirman incendios. Los datos DEMO son ficticios; las notificaciones son simuladas. Capas territoriales oficiales aún no integradas.</p>
-  {error&&<p role="alert" className="error">{error}</p>}{mensaje&&<p role="status" className="aviso">{mensaje}</p>}
-
-  <section id="observaciones"><h2>Observaciones</h2><div className="filtros"><label>Desde (UTC)<input type="date" value={desde} onChange={e=>{setOffset(0);setDesde(e.target.value);}}/></label><label>Hasta (UTC)<input type="date" value={hasta} onChange={e=>{setOffset(0);setHasta(e.target.value);}}/></label><label>Fuente<select value={fuente} onChange={e=>{setOffset(0);setFuente(e.target.value);}}><option value="">Todas</option><option>FIXTURE_DEMO</option><option>NASA_FIRMS</option></select></label><button disabled={busy} onClick={actualizar}>Actualizar</button><button className="sec" onClick={exportar}>Exportar CSV</button></div>
-  <div className="indicadores"><div><strong>{puntos.length}</strong><span>Puntos en página</span></div><div><strong>{evaluaciones.length}</strong><span>Evaluaciones de página</span></div><div><strong>{alertas.length}</strong><span>Alertas (hasta 100)</span></div></div>
-  <div className="sync"><span>Última consulta exitosa: {ultima?ultima.toLocaleTimeString():"—"}</span><label><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/> Actualizar cada 30 s</label></div>
-  <Mapa puntos={puntos} evaluaciones={evaluaciones}/><p className="nota">El mapa requiere Internet. La actualización cada 30 s consulta PostgreSQL; no representa una nueva adquisición satelital.</p>
-  {busy&&<p role="status">Cargando…</p>}{!busy&&!puntos.length&&<p>No hay observaciones para estos filtros.</p>}
-  <div className="tabla"><table><thead><tr><th>Fecha UTC</th><th>Latitud</th><th>Longitud</th><th>Fuente</th><th>Nivel experimental</th></tr></thead><tbody>{puntos.map(p=><tr key={p.id}><td>{p.fecha}</td><td>{p.latitud}</td><td>{p.longitud}</td><td>{p.fuente}</td><td>{niveles.get(p.id)??'PENDIENTE'}</td></tr>)}</tbody></table></div><div className="acciones"><button className="sec" disabled={!offset||busy} onClick={()=>setOffset(Math.max(0,offset-100))}>Anterior</button><span>Página {offset/100+1}</span><button className="sec" disabled={puntos.length<100||busy} onClick={()=>setOffset(offset+100)}>Siguiente</button></div></section>
+  return <>
+  <header className="cabecera">
+    <div className="cabecera-interior">
+      <a className="marca-producto" href="#observaciones">
+        <span className="marca-simbolo" aria-hidden="true"/>
+        <span>Incendios EDA Perú</span>
+      </a>
+      <nav className="navegacion" aria-label="Secciones">
+        <a href="#observaciones">Monitoreo</a>
+        <a href="#alertas">Alertas</a>
+        {rol==='admin' && <><a href="#ingesta">Ingesta</a><a href="#administracion">Administración</a></>}
+      </nav>
+      <div className="sesion">
+        <span className="sesion-rol">{rol==='admin' ? 'Administrador' : 'Analista'}</span>
+        <button className="sec" onClick={cerrar}>Cerrar sesión</button>
+      </div>
+    </div>
+  </header>
+  <main className="dashboard">
+  <section id="observaciones" aria-labelledby="titulo-observaciones">
+    <div className="encabezado-pagina">
+      <div>
+        <h1 id="titulo-observaciones">Observaciones</h1>
+        <p>Consulta puntos de calor satelitales y sus evaluaciones en el Perú.</p>
+      </div>
+      <div className="acciones-encabezado">
+        <a className="ir-filtros" href="#filtros-consulta">Ir a filtros</a>
+        <button className="sec" onClick={exportar}>Exportar CSV</button>
+      </div>
+    </div>
+    {error && <p role="alert" className="error">{error}</p>}
+    {mensaje && <p role="status" className="aviso">{mensaje}</p>}
+    <div className="espacio-monitoreo">
+      <Mapa puntos={puntos} evaluaciones={evaluaciones}/>
+      <aside className="panel-consulta" id="filtros-consulta" aria-label="Consulta de observaciones" tabIndex={-1}>
+        <div className="panel-filtros">
+          <h2>Filtros de consulta</h2>
+          <div className="campos-consulta">
+            <label>Desde (UTC)<input type="date" value={desde} onChange={e=>{setOffset(0);setDesde(e.target.value);}}/></label>
+            <label>Hasta (UTC)<input type="date" value={hasta} onChange={e=>{setOffset(0);setHasta(e.target.value);}}/></label>
+            <label>Fuente<select value={fuente} onChange={e=>{setOffset(0);setFuente(e.target.value);}}><option value="">Todas las fuentes</option><option value="FIXTURE_DEMO">Datos de prueba</option><option value="NASA_FIRMS">NASA FIRMS</option></select></label>
+          </div>
+          <button className="actualizar" disabled={busy} onClick={actualizar}>Actualizar</button>
+          <div className="sync">
+            <label><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/> Actualizar cada 30 s</label>
+            <p>{ultima ? <>Última consulta: <time dateTime={ultima.toISOString()}>{ultima.toLocaleTimeString()}</time></> : 'Sin consultas completadas'}</p>
+          </div>
+        </div>
+        <div className="panel-resumen">
+          <h2>Resumen</h2>
+          <dl className="indicadores">
+            <div><dt>Puntos en la página</dt><dd>{puntos.length}</dd></div>
+            <div><dt>Evaluaciones en la página</dt><dd>{evaluaciones.length}</dd></div>
+            <div><dt>Alertas de prueba</dt><dd>{alertas.length}</dd></div>
+          </dl>
+        </div>
+      </aside>
+    </div>
+    <p className="nota-alcance"><strong>Alcance experimental.</strong> Los puntos de calor no confirman incendios. Los datos de prueba son ficticios y las alertas son simuladas. El mapa requiere Internet y aún no incluye capas territoriales oficiales. La actualización consulta registros disponibles.</p>
+    <div className="panel-datos" aria-labelledby="titulo-registro">
+      <div className="panel-datos-cabecera">
+        <h2 id="titulo-registro">Registro de observaciones</h2>
+        {busy && <p role="status" className="nota">Cargando…</p>}
+        {!busy && !puntos.length && <p className="nota">No hay observaciones para estos filtros.</p>}
+      </div>
+      <div className="tabla">
+        <table aria-labelledby="titulo-registro">
+          <thead><tr><th scope="col">Fecha UTC</th><th scope="col">Latitud</th><th scope="col">Longitud</th><th scope="col">Fuente</th><th scope="col">Nivel experimental</th></tr></thead>
+          <tbody>{puntos.map(p=><tr key={p.id}><td>{p.fecha}</td><td>{p.latitud}</td><td>{p.longitud}</td><td>{p.fuente}</td><td>{niveles.get(p.id)??'PENDIENTE'}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <div className="paginacion">
+        <span>Página {offset/100+1}</span>
+        <div className="acciones">
+          <button className="sec" disabled={!offset||busy} onClick={()=>setOffset(Math.max(0,offset-100))}>Anterior</button>
+          <button className="sec" disabled={puntos.length<100||busy} onClick={()=>setOffset(offset+100)}>Siguiente</button>
+        </div>
+      </div>
+    </div>
+  </section>
   {rol==='admin'&&<section id="ingesta"><h2>Operación de ingesta</h2><div className="acciones"><button disabled={busy} onClick={()=>ingesta('demo')}>Cargar datos de prueba</button><button disabled={busy} onClick={()=>ingesta('nasa')}>Consultar NASA FIRMS</button><button className="sec" onClick={configurar}>Alertas DEMO: {demoAlertas?'activadas':'desactivadas'}</button></div><p className="nota">Activa las alertas de prueba antes de la primera ingesta si deseas observar ese flujo. Los eventos repetidos no vuelven a evaluarse en el modo local.</p></section>}
   <section id="alertas"><h2>Alertas de prueba</h2><p className="nota">Últimas 100, independientes del filtro de observaciones.</p>{!alertas.length?<p>Sin alertas registradas.</p>:<div className="tabla"><table><thead><tr><th>Fecha</th><th>Nivel</th><th>Canal</th><th>Estado</th></tr></thead><tbody>{alertas.map(a=><tr key={a.id}><td>{a.fecha}</td><td>{a.nivel}</td><td>{a.canal}</td><td>{a.estado}</td></tr>)}</tbody></table></div>}</section>
   {rol==='admin'&&<section id="administracion"><h2>Administración</h2><form className="filtros" onSubmit={crear}><label>Nuevo usuario<input required value={nuevo} onChange={e=>setNuevo(e.target.value)}/></label><label>Contraseña de prueba<input type="password" minLength={12} required value={nuevaClave} onChange={e=>setNuevaClave(e.target.value)}/></label><label>Rol<select value={nuevoRol} onChange={e=>setNuevoRol(e.target.value)}><option>analista</option><option>admin</option></select></label><button>Crear usuario</button></form><div className="tabla"><table><thead><tr><th>Usuario</th><th>Rol</th><th>Activo</th><th>Operación</th></tr></thead><tbody>{usuarios.map(u=><tr key={u.usuario}><td>{u.usuario}</td><td>{u.rol}</td><td>{u.activo?'Sí':'No'}</td><td>{u.usuario!==usuario&&<><button className="sec" onClick={()=>editar(u,u.rol,!u.activo)}>{u.activo?'Desactivar':'Activar'}</button> <button className="sec" onClick={()=>editar(u,u.rol==='admin'?'analista':'admin',Boolean(u.activo))}>Cambiar rol</button></>}</td></tr>)}</tbody></table></div><h3>Auditoría reciente</h3><div className="tabla"><table><thead><tr><th>Actor</th><th>Acción</th><th>Objetivo</th><th>Fecha</th></tr></thead><tbody>{auditoria.map(a=><tr key={a.id}><td>{a.actor}</td><td>{a.accion}</td><td>{a.objetivo}</td><td>{a.fecha}</td></tr>)}</tbody></table></div></section>}
-  <footer>Primera versión funcional local · Sin uso operativo de emergencia</footer></main>;
+  <footer>Incendios EDA Perú <span>Prototipo sin uso operativo de emergencia.</span></footer>
+  </main>
+  </>;
 }

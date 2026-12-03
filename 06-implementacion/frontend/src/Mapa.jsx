@@ -7,6 +7,8 @@ maplibregl.setWorkerUrl(workerUrl);
 
 import { PERU, VACIO, COLORES, geojson } from './map-data.js';
 
+const COLOR_GRUPO = '#315c48';
+
 const BASE = {
   version: 8,
   sources: {
@@ -74,12 +76,12 @@ export default function Mapa({ puntos, evaluaciones }) {
         m.addLayer({ id: 'calor', type: 'heatmap', source: 'densidad', layout: { visibility: 'none' }, paint: {
           'heatmap-weight': 1, 'heatmap-intensity': 1.25,
           'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 3, 22, 12, 45], 'heatmap-opacity': .86,
-          'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', .12, '#2359c4', .35, '#20b8d0', .58, '#ffd44d', .82, '#ff812d', 1, '#e92e32'] } });
+          'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(49,92,72,0)', .2, '#dce9df', .5, '#a3c1ad', .75, '#548168', 1, '#214635'] } });
         m.addLayer({ id: 'halo', type: 'circle', source: 'observaciones', filter: ['!', ['has', 'point_count']], paint: {
           'circle-color': ['get', 'color'], 'circle-radius': 18, 'circle-opacity': .28, 'circle-blur': .55 } });
         m.addLayer({ id: 'grupos', type: 'circle', source: 'observaciones', filter: ['has', 'point_count'], paint: {
-          'circle-color': '#17a7ba', 'circle-radius': ['step', ['get', 'point_count'], 16, 10, 23, 50, 31],
-          'circle-opacity': .88, 'circle-stroke-color': '#e6feff', 'circle-stroke-width': 2 } });
+          'circle-color': COLOR_GRUPO, 'circle-radius': ['step', ['get', 'point_count'], 16, 10, 23, 50, 31],
+          'circle-opacity': .92, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
         m.addLayer({ id: 'puntos', type: 'circle', source: 'observaciones', filter: ['!', ['has', 'point_count']], paint: {
           'circle-color': ['get', 'color'], 'circle-radius': 7, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.6 } });
         m.on('click', 'grupos', async e => {
@@ -114,16 +116,16 @@ export default function Mapa({ puntos, evaluaciones }) {
   }, [modo, base, listo]);
 
   const boton = (valor, actual, setter, etiqueta) => <button type="button" disabled={!listo} className={valor === actual ? '' : 'sec'} aria-pressed={valor === actual} onClick={() => { setError(''); setter(valor); }}>{etiqueta}</button>;
-  return <div className="mapa-panel">
-    <div className="mapa-encabezado"><div><p className="marca">CENTRO DE MONITOREO · PERÚ</p><h3>Observaciones geoespaciales</h3></div><span className="etiqueta-demo">Evaluación experimental</span></div>
+  return <div className="mapa-panel" aria-labelledby="titulo-mapa">
+    <div className="mapa-encabezado"><h2 id="titulo-mapa">Mapa de observaciones</h2></div>
     <div className="mapa-barra">
-      <div className="acciones">{boton('satelite', base, setBase, 'Satelital')}{boton('calles', base, setBase, 'Calles')}</div>
-      <div className="acciones">{boton('puntos', modo, setModo, 'Puntos y grupos')}{boton('calor', modo, setModo, 'Densidad')}
-        <button type="button" className="sec" disabled={!listo} onClick={() => mapa.current?.fitBounds(PERU, { padding: 32, bearing: 0, pitch: 0 })}>Centrar Perú</button></div>
+      <div className="mapa-opciones" role="group" aria-label="Capa base">{boton('satelite', base, setBase, 'Satelital')}{boton('calles', base, setBase, 'Calles')}</div>
+      <div className="mapa-opciones" role="group" aria-label="Representación">{boton('puntos', modo, setModo, 'Puntos y grupos')}{boton('calor', modo, setModo, 'Densidad')}</div>
+      <button type="button" className="sec centrar-mapa" disabled={!listo} onClick={() => mapa.current?.fitBounds(PERU, { padding: 32, bearing: 0, pitch: 0 })}>Centrar Perú</button>
     </div>
     <div className="mapa" ref={elemento} aria-label="Mapa de observaciones satelitales"/>
-    <div className="mapa-resumen"><span>{features.length} puntos en esta página</span><span>{base === 'satelite' ? 'NASA Blue Marble · mosaico de referencia (no en vivo)' : 'OpenStreetMap · vista de calles'}</span></div>
+    <div className="mapa-resumen"><span>{features.length} {features.length === 1 ? 'punto visible' : 'puntos visibles'}</span><span>{base === 'satelite' ? 'Mosaico de referencia NASA Blue Marble' : 'Vista de calles de OpenStreetMap'}</span></div>
     {error && <p className="error mapa-error" role="status">{error}</p>}
-    {modo === 'puntos' ? <div className="leyenda">{Object.entries(COLORES).map(([n,c]) => <span key={n}><i style={{ background: c }}/>{n.replaceAll('_', ' ')} <b>{contar(n)}</b></span>)}<span><i style={{ background: '#17a7ba' }}/>Grupo (clic para ampliar)</span></div> : <div className="leyenda"><span className="gradiente-calor"/> Menor → mayor densidad de observaciones visibles. No indica probabilidad de incendio.</div>}
+    {modo === 'puntos' ? <div className="leyenda">{Object.entries(COLORES).map(([n,c]) => <span key={n}><i aria-hidden="true" style={{ background: c }}/>{n[0] + n.slice(1).toLowerCase().replaceAll('_', ' ')} <b>{contar(n)}</b></span>)}<span><i aria-hidden="true" style={{ background: COLOR_GRUPO }}/>Grupo (clic para ampliar)</span></div> : <div className="leyenda"><span className="escala-calor" aria-hidden="true"><i/><i/><i/><i/></span> De menor a mayor densidad de observaciones visibles. No indica probabilidad de incendio.</div>}
   </div>;
 }
