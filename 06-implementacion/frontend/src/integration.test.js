@@ -32,6 +32,7 @@ run('contratos REST FastAPI (solo entorno de prueba aislado)', () => {
     const schema = await (await fetch(`${base}/openapi.json`)).json();
     expect(schema.paths).toHaveProperty('/api/health');
     expect(schema.paths).toHaveProperty('/api/ingesta');
+    expect(schema.paths).toHaveProperty('/api/vigilancia');
     expect(schema.paths).toHaveProperty('/api/puntos-calor/exportar');
     expect((await fetch(`${base}/docs`)).status).toBe(200);
   });
@@ -69,16 +70,18 @@ run('contratos REST FastAPI (solo entorno de prueba aislado)', () => {
     let evaluations = [];
     let alerts = [];
     for (let i = 0; i < 30; i += 1) {
-      points = await (await json('/api/puntos-calor?limite=100', token)).json();
-      evaluations = await (await json('/api/evaluaciones?limite=500', token)).json();
-      alerts = await (await json('/api/alertas?limite=100', token)).json();
+      points = await (await json('/api/puntos-calor?fuente=FIXTURE_DEMO&limite=100', token)).json();
+      const params = new URLSearchParams({ limite: '500' });
+      points.forEach(point => params.append('punto_ids', point.id));
+      evaluations = points.length ? await (await json('/api/evaluaciones?' + params, token)).json() : [];
+      alerts = (await (await json('/api/alertas?limite=500', token)).json()).filter(alert => alert.canal === 'SIMULADO');
       if (points.length === 4 && evaluations.length === 4 && alerts.length >= 1) break;
       await new Promise(resolve => setTimeout(resolve, 150));
     }
     expect(points).toHaveLength(4);
     expect(evaluations).toHaveLength(4);
     expect(alerts.length).toBeGreaterThanOrEqual(1);
-    const exportResponse = await json('/api/puntos-calor/exportar', token);
+    const exportResponse = await json('/api/puntos-calor/exportar?fuente=FIXTURE_DEMO', token);
     expect(exportResponse.status).toBe(200);
     expect((await exportResponse.text()).split(/\r?\n/).filter(Boolean)).toHaveLength(5);
   });

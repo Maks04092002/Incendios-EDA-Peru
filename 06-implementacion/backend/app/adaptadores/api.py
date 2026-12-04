@@ -9,10 +9,11 @@ from fastapi import FastAPI, Depends, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field, ConfigDict, StrictBool
-from app.dominio.modelos import DETECTADO,EVALUADO,ALERTA,AVISO
+from app.dominio.modelos import DETECTADO,EVALUADO,ALERTA
 from app.infraestructura.composicion import construir
 from app.infraestructura.broker import WorkerLocal
 from app.infraestructura.seguridad import verificar_password,hash_password
+from app.infraestructura.vigilancia import Vigilancia
 
 class Entrada(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -52,6 +53,33 @@ class Alerta(BaseModel):
     advertencia: str; estado: str; canal: str; punto_registrado: bool
     mensaje: str | None=None; fecha_notificacion: str | None=None
 
+class EstadoFuente(BaseModel):
+    estado: Literal['pendiente', 'actualizando', 'disponible', 'error', 'deshabilitada']
+    ultima_consulta: datetime | None
+    ultima_actualizacion: datetime | None
+    proxima_consulta: datetime | None
+
+class ZonaPeligro(BaseModel):
+    id: str
+    nombre: str
+    latitud: float
+    longitud: float
+    nivel: Literal['alto', 'muy_alto', 'extremo']
+    rango: str
+    valor: float | None
+    geometria: dict
+
+class PeligroMeteorologico(BaseModel):
+    fuente: str
+    fecha: datetime
+    valido_hasta: datetime
+    limite_por_nivel: int
+    zonas: list[ZonaPeligro]
+
+class ResumenVigilancia(BaseModel):
+    fuentes: dict[str, EstadoFuente]
+    peligro: PeligroMeteorologico | None
+
 bearer=HTTPBearer(auto_error=False)
 
 def sistema(request:Request): return request.app.state.sistema
@@ -84,11 +112,15 @@ def crear_app(sistema_prueba=None):
     async def lifespan(app):
         s=sistema_prueba or construir(); app.state.sistema=s
         worker=WorkerLocal(s.broker,s.handlers) if s.modo=='local' else None
+        vigilancia=Vigilancia(s, habilitada=False if sistema_prueba is not None else None)
+        app.state.vigilancia=vigilancia
         if worker: worker.iniciar()
+        vigilancia.iniciar()
         try: yield
         finally:
+            vigilancia.cerrar()
             if worker: worker.cerrar()
-    app=FastAPI(title='Incendios EDA Perú',version='0.2.0',description=AVISO+' Prototipo académico. Ingesta devuelve publicación, no persistencia ni entrega de alertas.',lifespan=lifespan)
+    app=FastAPI(title='Incendios EDA Perú',version='0.2.0',description='Vigilancia de focos satelitales y peligro meteorológico en el Perú. Un punto de calor requiere verificación. Una ingesta aceptada indica publicación en el broker.',lifespan=lifespan)
     app.add_middleware(CORSMiddleware,allow_origins=[o.strip() for o in os.getenv('CORS_ORIGINS','http://localhost:5173,http://127.0.0.1:5173').split(',') if o.strip()],allow_methods=['GET','POST','PATCH'],allow_headers=['Authorization','Content-Type'])
 
     @app.get('/api/health',tags=['M6 Administración'])
@@ -102,6 +134,10 @@ def crear_app(sistema_prueba=None):
         row=s.repo.usuario(c.usuario)
         if not row or not row['activo'] or not verificar_password(c.password,row['hash']): raise HTTPException(401,'Credenciales inválidas',headers={'WWW-Authenticate':'Bearer'})
         return Token(access_token=s.jwt.emitir(row['usuario']),rol=row['rol'])
+
+    @app.get('/api/vigilancia',response_model=ResumenVigilancia,tags=['M4 Monitoreo'])
+    def vigilancia(request: Request,u=Depends(actual)):
+        return request.app.state.vigilancia.estado()
 
     @app.post('/api/ingesta',status_code=202,response_model=Reporte,responses={503:{'description':'Fuente o publicación no disponible'}},tags=['M1 Ingesta'])
     def ingesta(data:Ingesta,u=Depends(admin),s=Depends(sistema)):

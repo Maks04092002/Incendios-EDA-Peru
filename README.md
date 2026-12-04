@@ -6,6 +6,10 @@ Proyecto académico de Arquitectura de Software (IS-488, UNSCH) para el monitore
 
 El incremento local se ha probado con PostgreSQL/PostGIS, RabbitMQ y Redis. La revisión del 2 de diciembre corrigió el mapa y amplió la cobertura medida; siguen pendientes varias validaciones de calidad y NASA FIRMS externo. Los resultados y límites se detallan en [ESTADO-SPRINT-2.md](ESTADO-SPRINT-2.md), [07-infraestructura](07-infraestructura/README.md), [08-pruebas](08-pruebas/README.md) y [09-validacion-atributos-calidad](09-validacion-atributos-calidad/README.md).
 
+## Vigilancia automática del Perú
+
+El backend consulta el visor geográfico de SERFOR para mostrar focos satelitales recientes y emitir avisos de revisión en el panel. Consulta también la vigilancia meteorológica FWI de SENAMHI y destaca las principales áreas de peligro alto, muy alto y extremo. Cada fuente muestra la hora de la última consulta y la interfaz indica si hay datos vigentes. Los focos requieren verificación en campo y el peligro meteorológico describe condiciones favorables al fuego. [Guía de monitoreo y operación](06-implementacion/README.md#vigilancia-automática-del-perú)
+
 ```mermaid
 flowchart LR
   F[Fuente demo o NASA FIRMS] --> A[FastAPI / ingesta]

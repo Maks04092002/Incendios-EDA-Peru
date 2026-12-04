@@ -10,7 +10,23 @@
 
 Llevar los seis módulos del Sprint 1 y las especificaciones de la carpeta 05 a código ejecutable. Este incremento aplica EDA y Clean Architecture, ofrece una API REST y un cliente WebGIS. No reemplaza el boilerplate académico ni modifica las carpetas 01 a 05. PostgreSQL/PostGIS es el único motor desde este incremento. RabbitMQ y Redis se validaron en 07. La guía exige Jest, cobertura y validación de calidad: las pruebas Pytest aquí incluidas se complementan con el entregable Jest y la matriz de 08/09.
 
-**Advertencia:** las observaciones de calor no confirman incendios. La evaluación demo no es un modelo científico ni debe usarse para decisiones de emergencia. Los datos de prueba son ficticios. No se envían SMS, correo ni otras alertas externas.
+**Advertencia:** las observaciones de calor no confirman incendios. La evaluación demo no es un modelo científico ni debe usarse para decisiones de emergencia. Los datos de prueba son ficticios. Los avisos operativos se presentan en el panel.
+
+## Vigilancia automática del Perú
+
+El servicio comienza a consultar las fuentes tras arrancar FastAPI. Las actualizaciones usan el mismo PostGIS que la API. Configura `VIGILANCIA_AUTOMATICA=0` para desactivar el proceso en un entorno de pruebas.
+
+| Señal | Fuente | Consulta | Visualización |
+|---|---|---|---|
+| Focos de calor detectados por satélite | [Visor de incendios forestales de SERFOR](https://geo.serfor.gob.pe/geoservicios/rest/services/Visor/Incendios_Forestales/MapServer/0) | Cada 15 minutos | Puntos de calor y avisos de revisión durante el monitoreo |
+| Peligro meteorológico de incendio | [Geoportal IDESEP de SENAMHI](https://idesep.senamhi.gob.pe/geovisoridesep/go?accion=INICIO) | Cada hora | Hasta 12 áreas principales por cada nivel alto, muy alto y extremo, con rango y vigencia del producto FWI |
+
+La aplicación limita su monitoreo al Perú. SERFOR publica observaciones satelitales que requieren verificación. SENAMHI publica el peligro meteorológico que describe condiciones favorables para la propagación del fuego. La detección depende de los sobrevuelos y los tiempos de publicación de los proveedores.
+
+- `GET /api/vigilancia` requiere autenticación y devuelve el estado de ambas fuentes y el producto preventivo vigente. El panel refresca su lectura cada 30 segundos.
+- Una consulta fallida mantiene la última información útil y reintenta después de cinco minutos. Los productos preventivos vencidos se retiran del mapa.
+- Antes del despliegue, habilita PostGIS y aplica las migraciones, incluidas las de vigilancia. Configura acceso HTTPS saliente a `geo.serfor.gob.pe` e `idesep.senamhi.gob.pe`. En instalaciones con un pooler de PostgreSQL, configura `DATABASE_URL` para conexión directa o pooling por sesión. Así se coordinan las réplicas sin repetir consultas.
+- En modo RabbitMQ, inicia los consumidores de persistencia y procesamiento para que las observaciones y los avisos aparezcan en el panel. El servicio usa las fuentes públicas de SERFOR y SENAMHI sin credenciales de terceros. NASA FIRMS conserva su configuración opcional para el API de ingesta existente.
 
 ## 2. Estructura
 

@@ -1,5 +1,5 @@
 import logging
-from app.dominio.modelos import Evento, Observacion, DETECTADO, EVALUADO, ALERTA, identidad, AVISO
+from app.dominio.modelos import Evento, Observacion, DETECTADO, EVALUADO, ALERTA, identidad, AVISO, AVISO_TERMICO
 from app.dominio.estrategias import IEstrategiaEvaluacionRiesgo
 from .puertos import IFuenteSatelital, IEventPublisher, IPuntoCalorRepository, INotificador, IConfiguracion, IPuntoCalorConsulta
 
@@ -37,15 +37,38 @@ class EvaluadorRiesgoService:
     def __init__(self, estrategia: IEstrategiaEvaluacionRiesgo, publisher: IEventPublisher, config: IConfiguracion):
         self.estrategia, self.publisher, self.config = estrategia, publisher, config
     def ejecutar(self, evento):
+        if evento.datos['fuente'] == 'SERFOR':
+            return self._avisar_foco(evento)
         resultado = self.estrategia.evaluar(evento.datos, self.config.configuracion()['alertas_demo'])
         self.publisher.publicar(Evento.crear(EVALUADO, evento.correlacion_id, resultado))
         if resultado['solicitar_alerta']:
             alerta = {'id': identidad(resultado['id'], 'canal_demo'), 'punto_id': resultado['punto_id'], 'evaluacion_id': resultado['id'], 'nivel': resultado['nivel'], 'fecha': resultado['fecha'], 'latitud': resultado['latitud'], 'longitud': resultado['longitud'], 'advertencia': AVISO, 'estado': 'PENDIENTE', 'canal': 'SIMULADO'}
             self.publisher.publicar(Evento.crear(ALERTA, evento.correlacion_id, alerta))
 
+    def _avisar_foco(self, evento):
+        punto = evento.datos
+        version = 'serfor-revision-1'
+        ubicacion = {campo: punto[campo] for campo in ('fecha', 'latitud', 'longitud')}
+        resultado = {
+            **ubicacion, 'id': identidad(punto['id'], version),
+            'punto_id': punto['id'], 'version_regla': version,
+            'estado': 'NO_EVALUADO', 'nivel': None, 'solicitar_alerta': True,
+            'contexto': {'fuente': 'SERFOR'}, 'advertencia': AVISO_TERMICO,
+        }
+        alerta = {
+            **ubicacion, 'id': identidad(resultado['id'], 'PANEL'),
+            'punto_id': punto['id'], 'evaluacion_id': resultado['id'],
+            'nivel': 'REVISAR', 'estado': 'PUBLICADA', 'canal': 'PANEL',
+            'advertencia': AVISO_TERMICO, 'fuente': 'SERFOR',
+        }
+        self.publisher.publicar(Evento.crear(EVALUADO, evento.correlacion_id, resultado))
+        self.publisher.publicar(Evento.crear(ALERTA, evento.correlacion_id, alerta))
+
 class GestionarAlertasUseCase:
     def __init__(self, notificador: INotificador): self.notificador = notificador
-    def ejecutar(self, evento): self.notificador.notificar(evento.datos)
+    def ejecutar(self, evento):
+        if evento.datos['canal'] == 'SIMULADO':
+            self.notificador.notificar(evento.datos)
 
 class ConsultarPuntosCalorUseCase:
     def __init__(self, lectura: IPuntoCalorConsulta): self.lectura = lectura

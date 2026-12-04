@@ -125,6 +125,50 @@ class PostgresRepository:
             db.execute('INSERT INTO notificaciones VALUES(%s,%s,%s,%s) ON CONFLICT(alerta_id) DO NOTHING',(alerta['id'],'SIMULADA',f"DEMO: {alerta['nivel']} · {alerta['latitud']}, {alerta['longitud']} · {alerta['fecha']}. {alerta['advertencia']}",datetime.fromisoformat(ahora())))
         return 'SIMULADA'
 
+    @contextmanager
+    def bloqueo_vigilancia(self, fuente):
+        import psycopg
+        # El bloqueo vive en esta sesión. No se mantiene una transacción abierta
+        # mientras se consulta la fuente o se confirma la publicación al broker.
+        llave = f'incendios:vigilancia:{self.schema}:{fuente}'
+        with psycopg.connect(self.dsn, autocommit=True, connect_timeout=5) as db:
+            adquirido, = db.execute(
+                'SELECT pg_try_advisory_lock(hashtextextended(%s, 0))', (llave,)
+            ).fetchone()
+            yield adquirido
+
+    def fuentes_vigilancia(self):
+        with self.conexion() as db:
+            filas = db.execute('SELECT * FROM vigilancia_fuentes').fetchall()
+            return {fila['fuente']: fila for fila in filas}
+
+    def iniciar_consulta_vigilancia(self, fuente, inicio, proxima):
+        with self.conexion() as db:
+            cambio = db.execute("""
+                INSERT INTO vigilancia_fuentes(fuente, estado, ultima_consulta, proxima_consulta)
+                VALUES (%s, 'actualizando', %s, %s)
+                ON CONFLICT(fuente) DO UPDATE SET estado = 'actualizando',
+                    ultima_consulta = EXCLUDED.ultima_consulta,
+                    proxima_consulta = EXCLUDED.proxima_consulta
+                WHERE vigilancia_fuentes.proxima_consulta <= EXCLUDED.ultima_consulta
+            """, (fuente, inicio, proxima))
+            return cambio.rowcount == 1
+
+    def finalizar_consulta_vigilancia(self, fuente, inicio, fin, proxima, estado, datos):
+        from psycopg.types.json import Jsonb
+        with self.conexion() as db:
+            if estado == 'disponible':
+                db.execute("""
+                    UPDATE vigilancia_fuentes SET estado = 'disponible',
+                        ultima_actualizacion = %s, proxima_consulta = %s, datos = %s
+                    WHERE fuente = %s AND ultima_consulta = %s
+                """, (fin, proxima, Jsonb(datos), fuente, inicio))
+            else:
+                db.execute("""
+                    UPDATE vigilancia_fuentes SET estado = 'error', proxima_consulta = %s
+                    WHERE fuente = %s AND ultima_consulta = %s
+                """, (proxima, fuente, inicio))
+
     def salud(self):
         try:
             with self.conexion() as db: return bool(db.execute('SELECT PostGIS_Version() AS version').fetchone()['version'])

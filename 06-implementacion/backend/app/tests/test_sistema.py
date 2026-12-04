@@ -72,6 +72,67 @@ def test_flujo_eda_y_deduplicacion(entorno):
     assert any(x['estado']=='NO_EVALUADO' and x['nivel'] is None for x in ev)
     assert s.broker.resumen()=={'PROCESADO':14}
 
+def test_vigilancia_autenticada_y_exclusion_entre_replicas(entorno):
+    from datetime import datetime, timedelta, timezone
+    from app.infraestructura.vigilancia import Vigilancia
+
+    cliente, sistema, credenciales = entorno
+    assert cliente.get('/api/vigilancia').status_code == 401
+    respuesta = cliente.get('/api/vigilancia', headers=credenciales)
+    assert respuesta.status_code == 200
+    assert respuesta.json()['fuentes']['serfor']['estado'] == 'deshabilitada'
+
+    hoy = datetime(2026, 12, 3, tzinfo=timezone.utc)
+    primera = Vigilancia(sistema, habilitada=True, reloj=lambda: hoy)
+    segunda = Vigilancia(sistema, habilitada=True, reloj=lambda: hoy)
+    llamadas = []
+
+    def obtener_focos():
+        segunda.consultar_si_corresponde('serfor')
+        llamadas.append('serfor')
+        return {'publicados': 2}
+
+    programa = (timedelta(minutes=15), obtener_focos)
+    primera.fuentes['serfor'] = segunda.fuentes['serfor'] = programa
+    primera.consultar_si_corresponde('serfor')
+    segunda.consultar_si_corresponde('serfor')
+    assert llamadas == ['serfor']
+    estado = segunda.estado()['fuentes']['serfor']
+    assert estado['estado'] == 'disponible'
+    assert estado['ultima_actualizacion'] == hoy
+    assert estado['proxima_consulta'] == hoy + timedelta(minutes=15)
+    cliente.app.state.vigilancia = segunda
+    respuesta = cliente.get('/api/vigilancia', headers=credenciales)
+    assert respuesta.status_code == 200
+    assert respuesta.json()['fuentes']['serfor']['estado'] == 'disponible'
+    assert respuesta.json()['peligro'] is None
+
+def test_vigilancia_conserva_snapshot_vigente_y_oculta_el_vencido(sistema_pg):
+    from datetime import datetime, timedelta, timezone
+    from app.infraestructura.vigilancia import Vigilancia
+
+    fechas = [datetime(2026, 12, 3, 12, tzinfo=timezone.utc)]
+    alerta = {'fuente': 'SENAMHI', 'fecha': fechas[0].isoformat(), 'limite_por_nivel': 12,
+              'valido_hasta': (fechas[0] + timedelta(hours=2)).isoformat(), 'zonas': []}
+    vigilancia = Vigilancia(sistema_pg, habilitada=True, reloj=lambda: fechas[0])
+    vigilancia.fuentes['peligro'] = (timedelta(hours=1), lambda: alerta)
+    vigilancia.consultar_si_corresponde('peligro')
+    assert vigilancia.estado()['peligro'] == alerta
+
+    def fallar():
+        raise TimeoutError('fuente no disponible')
+
+    fechas[0] += timedelta(hours=1)
+    vigilancia.fuentes['peligro'] = (timedelta(hours=1), fallar)
+    vigilancia.consultar_si_corresponde('peligro')
+    consulta = vigilancia.estado()
+    assert consulta['fuentes']['peligro']['estado'] == 'error'
+    assert consulta['fuentes']['peligro']['proxima_consulta'] == fechas[0] + timedelta(minutes=5)
+    assert consulta['peligro'] == alerta
+
+    fechas[0] += timedelta(hours=1)
+    assert vigilancia.estado()['peligro'] is None
+
 def test_filtros_detalle_exportacion(entorno):
     c,s,h=entorno; cargar(c,s,h,False)
     r=c.get('/api/puntos-calor',headers=h,params={'desde':'2026-11-21T00:00:00Z','hasta':'2026-11-21T23:59:59Z'})

@@ -1,0 +1,98 @@
+"""Consultas automáticas de fuentes públicas, compartidas por las réplicas."""
+from datetime import datetime, timedelta, timezone
+import logging
+import os
+from threading import Event, Thread
+
+from app.adaptadores.serfor import SerforAdapter
+from app.adaptadores.senamhi import SenamhiAdapter
+from app.aplicacion.casos_uso import IngestaSatelitalUseCase
+
+
+log = logging.getLogger(__name__)
+
+
+class Vigilancia:
+    def __init__(self, sistema, habilitada=None, reloj=None):
+        self.repo = sistema.repo
+        self.habilitada = (os.getenv('VIGILANCIA_AUTOMATICA', '1') == '1'
+                           if habilitada is None else habilitada)
+        self.reloj = reloj or (lambda: datetime.now(timezone.utc))
+        self.detener = Event()
+        ingesta = IngestaSatelitalUseCase(SerforAdapter(), sistema.broker)
+        peligro = SenamhiAdapter()
+        self.fuentes = {
+            'serfor': (timedelta(minutes=15), lambda: self._focos(ingesta)),
+            'peligro': (timedelta(hours=1), peligro.obtener),
+        }
+        self.hilos = [
+            Thread(target=self._ciclo, args=(fuente,), name=f'vigilancia-{fuente}', daemon=True)
+            for fuente in self.fuentes
+        ] if self.habilitada else []
+
+    def iniciar(self):
+        for hilo in self.hilos:
+            hilo.start()
+
+    def cerrar(self):
+        self.detener.set()
+        for hilo in self.hilos:
+            hilo.join(timeout=2)
+
+    def _ciclo(self, fuente):
+        while not self.detener.is_set():
+            try:
+                self.consultar_si_corresponde(fuente)
+            except Exception:
+                log.error('No se pudo registrar el estado de vigilancia: %s', fuente)
+            self.detener.wait(30)
+
+    @staticmethod
+    def _focos(ingesta):
+        reporte = ingesta.ejecutar(2)
+        if reporte['fallos_publicacion'] or (reporte['rechazados'] and not reporte['publicados']):
+            raise RuntimeError('No se completó el procesamiento de los focos')
+        return {'publicados': reporte['publicados']}
+
+    def consultar_si_corresponde(self, fuente):
+        intervalo, consultar = self.fuentes[fuente]
+        with self.repo.bloqueo_vigilancia(fuente) as adquirido:
+            if not adquirido or self.detener.is_set():
+                return
+            inicio = self.reloj()
+            if not self.repo.iniciar_consulta_vigilancia(fuente, inicio, inicio + intervalo):
+                return
+            try:
+                datos = consultar()
+                if fuente == 'peligro' and datetime.fromisoformat(datos['valido_hasta']) <= self.reloj():
+                    raise ValueError('El boletín preventivo ha perdido vigencia')
+            except Exception:
+                log.warning('La consulta de vigilancia no se completó: %s', fuente)
+                estado, demora, datos = 'error', timedelta(minutes=5), None
+            else:
+                estado, demora = 'disponible', intervalo
+            fin = self.reloj()
+            self.repo.finalizar_consulta_vigilancia(fuente, inicio, fin, fin + demora, estado, datos)
+
+    def estado(self):
+        ahora = self.reloj()
+        filas = self.repo.fuentes_vigilancia() if self.habilitada else {}
+        fuentes = {}
+        for fuente in self.fuentes:
+            fila = filas.get(fuente, {})
+            estado = fila.get('estado', 'pendiente' if self.habilitada else 'deshabilitada')
+            proxima = fila.get('proxima_consulta')
+            if estado == 'actualizando' and proxima <= ahora:
+                estado = 'error'
+            fuentes[fuente] = {
+                'estado': estado,
+                'ultima_consulta': fila.get('ultima_consulta'),
+                'ultima_actualizacion': fila.get('ultima_actualizacion'),
+                'proxima_consulta': proxima,
+            }
+        peligro = filas.get('peligro', {}).get('datos')
+        if peligro and datetime.fromisoformat(peligro['valido_hasta']) <= ahora:
+            peligro = None
+            if fuentes['peligro']['estado'] == 'disponible':
+                fuentes['peligro']['estado'] = 'error'
+        return {'fuentes': fuentes, 'peligro': peligro}

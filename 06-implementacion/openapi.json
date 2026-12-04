@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Incendios EDA Perú",
-    "description": "Evaluación experimental; un punto de calor no confirma un incendio. Prototipo académico. Ingesta devuelve publicación, no persistencia ni entrega de alertas.",
+    "description": "Vigilancia de focos satelitales y peligro meteorológico en el Perú. Un punto de calor requiere verificación. Una ingesta aceptada indica publicación en el broker.",
     "version": "0.2.0"
   },
   "paths": {
@@ -64,6 +64,32 @@
             }
           }
         }
+      }
+    },
+    "/api/vigilancia": {
+      "get": {
+        "tags": [
+          "M4 Monitoreo"
+        ],
+        "summary": "Vigilancia",
+        "operationId": "vigilancia_api_vigilancia_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumenVigilancia"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/ingesta": {
@@ -1093,6 +1119,65 @@
         ],
         "title": "EditarUsuario"
       },
+      "EstadoFuente": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "actualizando",
+              "disponible",
+              "error",
+              "deshabilitada"
+            ],
+            "title": "Estado"
+          },
+          "ultima_consulta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima Consulta"
+          },
+          "ultima_actualizacion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima Actualizacion"
+          },
+          "proxima_consulta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proxima Consulta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado",
+          "ultima_consulta",
+          "ultima_actualizacion",
+          "proxima_consulta"
+        ],
+        "title": "EstadoFuente"
+      },
       "Evaluacion": {
         "properties": {
           "id": {
@@ -1236,6 +1321,44 @@
         ],
         "title": "NuevoUsuario"
       },
+      "PeligroMeteorologico": {
+        "properties": {
+          "fuente": {
+            "type": "string",
+            "title": "Fuente"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fecha"
+          },
+          "valido_hasta": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valido Hasta"
+          },
+          "limite_por_nivel": {
+            "type": "integer",
+            "title": "Limite Por Nivel"
+          },
+          "zonas": {
+            "items": {
+              "$ref": "#/components/schemas/ZonaPeligro"
+            },
+            "type": "array",
+            "title": "Zonas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fuente",
+          "fecha",
+          "valido_hasta",
+          "limite_por_nivel",
+          "zonas"
+        ],
+        "title": "PeligroMeteorologico"
+      },
       "Punto": {
         "properties": {
           "id": {
@@ -1353,6 +1476,33 @@
         ],
         "title": "Reporte"
       },
+      "ResumenVigilancia": {
+        "properties": {
+          "fuentes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EstadoFuente"
+            },
+            "type": "object",
+            "title": "Fuentes"
+          },
+          "peligro": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeligroMeteorologico"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "fuentes",
+          "peligro"
+        ],
+        "title": "ResumenVigilancia"
+      },
       "Token": {
         "properties": {
           "access_token": {
@@ -1415,6 +1565,67 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ZonaPeligro": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "latitud": {
+            "type": "number",
+            "title": "Latitud"
+          },
+          "longitud": {
+            "type": "number",
+            "title": "Longitud"
+          },
+          "nivel": {
+            "type": "string",
+            "enum": [
+              "alto",
+              "muy_alto",
+              "extremo"
+            ],
+            "title": "Nivel"
+          },
+          "rango": {
+            "type": "string",
+            "title": "Rango"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          },
+          "geometria": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometria"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "latitud",
+          "longitud",
+          "nivel",
+          "rango",
+          "valor",
+          "geometria"
+        ],
+        "title": "ZonaPeligro"
       }
     },
     "securitySchemes": {

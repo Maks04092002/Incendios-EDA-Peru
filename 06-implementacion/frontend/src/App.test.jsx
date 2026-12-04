@@ -7,23 +7,28 @@ jest.unstable_mockModule('./Mapa.jsx', () => ({
 }));
 const { default: App } = await import('./App.jsx');
 
-const point = { id: 'p1', latitud: -13.1, longitud: -74.2, fecha: '2026-11-27T00:00:00Z', fuente: 'FIXTURE_DEMO', producto: 'VIIRS_DEMO', confianza: 'h', frp: 2 };
-const alerta = { id: 'a1', nivel: 'ALTO', canal: 'DEMO', estado: 'SIMULADA', fecha: '2026-11-27T00:00:00Z' };
+const fecha = new Date().toISOString();
+const point = { id: 'p1', latitud: -13.1, longitud: -74.2, fecha, fuente: 'SERFOR', original: { distrito: 'Pichigua', departamento: 'Cusco', fecha_precision: 'dia' } };
+const alerta = { id: 'a1', punto_id: point.id, nivel: 'REVISAR', canal: 'PANEL', estado: 'PUBLICADA', fecha };
+const vigilancia = {
+  fuentes: { serfor: { estado: 'disponible', ultima_actualizacion: fecha }, peligro: { estado: 'disponible', ultima_actualizacion: fecha } },
+  peligro: { fuente: 'SENAMHI', fecha, valido_hasta: new Date(Date.now() + 3600_000).toISOString(),
+    limite_por_nivel: 12, zonas: [{ id: 'z1', nivel: 'extremo' }] },
+};
 
 function reply(data, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => data, blob: async () => new Blob() };
 }
 
-function fakeApi({ role = 'admin', loginStatus = 200, ingestionStatus = 202, points = [point], alerts = [alerta], userList = [{ usuario: 'admin', rol: 'admin', activo: true }, { usuario: 'analista', rol: 'analista', activo: true }] } = {}) {
+function fakeApi({ role = 'admin', loginStatus = 200, fuentes = vigilancia, points = [point], alerts = [alerta], userList = [{ usuario: 'admin', rol: 'admin', activo: true }, { usuario: 'analista', rol: 'analista', activo: true }] } = {}) {
   globalThis.fetch = jest.fn(async (url, options = {}) => {
     const path = new URL(url).pathname;
     if (path === '/api/auth/login') return reply(loginStatus === 200 ? { access_token: 'token-test', rol: role } : { detail: 'Credenciales inválidas' }, loginStatus);
     if (path === '/api/puntos-calor/exportar') return reply({});
-    if (path === '/api/ingesta') return reply(ingestionStatus < 400 ? { publicados: 4, rechazados: 1 } : { detail: 'Fallo de ingesta de prueba' }, ingestionStatus);
+    if (path === '/api/vigilancia') return reply(fuentes);
     if (path === '/api/puntos-calor') return reply(points);
     if (path === '/api/alertas') return reply(alerts);
     if (path === '/api/evaluaciones') return reply(points.map(p => ({ punto_id: p.id, nivel: 'ALTO' })));
-    if (path === '/api/admin/configuracion') return reply({ alertas_demo: true });
     if (path === '/api/admin/usuarios' && options.method === 'POST') return reply({ usuario: 'nuevo' }, 201);
     if (path === '/api/admin/usuarios') return reply(userList);
     if (path.startsWith('/api/admin/usuarios/')) return reply({ actualizado: true });
@@ -43,11 +48,11 @@ describe('monitoreo WebGIS', () => {
   it('muestra observaciones, alertas y el estado del mapa después de iniciar sesión', async () => {
     render(<App />);
     await ingresar();
-    expect(await screen.findByRole('heading', { name: 'Observaciones' })).toBeInTheDocument();
-    expect(await screen.findByText('FIXTURE_DEMO')).toBeInTheDocument();
-    expect(await screen.findByText('SIMULADA')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Vigilancia de incendios' })).toBeInTheDocument();
+    expect(await screen.findByText('Por verificar')).toBeInTheDocument();
+    expect(screen.getByText('Extremo')).toBeInTheDocument();
     expect(screen.getByTestId('mapa-mock')).toBeInTheDocument();
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/admin/configuracion'), expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer token-test' }) })));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/vigilancia'), expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer token-test' }) })));
   });
 
   it('presenta el detalle de autenticación inválida', async () => {
@@ -61,53 +66,53 @@ describe('monitoreo WebGIS', () => {
     fakeApi({ role: 'analista', points: [], alerts: [] });
     render(<App />);
     await ingresar();
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Observaciones' })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vigilancia de incendios' })).toBeInTheDocument());
     await waitFor(() => expect(screen.queryByText('Cargando…')).not.toBeInTheDocument());
-    expect(await screen.findByText('No hay observaciones para estos filtros.')).toBeInTheDocument();
-    expect(screen.getByText('Sin alertas registradas.')).toBeInTheDocument();
-    expect(screen.queryByText('Operación de ingesta')).not.toBeInTheDocument();
+    expect(await screen.findByText('No se encontraron focos para estos filtros.')).toBeInTheDocument();
+    expect(screen.getByText('No hay avisos recientes para mostrar.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Administración' })).not.toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('/api/admin/usuarios'), expect.anything());
   });
 
   it('aplica filtros y permite desactivar la actualización automática', async () => {
     render(<App />);
     await ingresar();
-    await screen.findByRole('heading', { name: 'Observaciones' });
-    fireEvent.change(screen.getByLabelText('Desde (UTC)'), { target: { value: '2026-11-27' } });
+    await screen.findByRole('heading', { name: 'Vigilancia de incendios' });
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-11-27' } });
     await waitFor(() => expect(fetch.mock.calls.some(([url]) => {
       const parsed = new URL(url);
-      return parsed.pathname === '/api/puntos-calor' && parsed.searchParams.get('desde') === '2026-11-27T00:00:00Z';
+      return parsed.pathname === '/api/puntos-calor' && parsed.searchParams.get('desde') === '2026-11-27T00:00:00-05:00';
     })).toBe(true));
-    fireEvent.change(screen.getByLabelText('Hasta (UTC)'), { target: { value: '2026-11-28' } });
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-11-28' } });
     fireEvent.change(screen.getByLabelText('Fuente'), { target: { value: 'NASA_FIRMS' } });
     await waitFor(() => expect(fetch.mock.calls.some(([url]) => {
       const parsed = new URL(url);
       return parsed.pathname === '/api/puntos-calor' && parsed.searchParams.get('fuente') === 'NASA_FIRMS';
     })).toBe(true));
-    const auto = screen.getByLabelText('Actualizar cada 30 s');
+    const auto = screen.getByLabelText('Refrescar vista cada 30 s');
     expect(auto).toBeChecked();
     fireEvent.click(auto);
     expect(auto).not.toBeChecked();
   });
 
-  it('envía la ingesta demo y muestra el resultado asíncrono', async () => {
+  it('consulta el monitoreo sin operaciones de carga manual', async () => {
     render(<App />);
     await ingresar();
-    const button = await screen.findByRole('button', { name: 'Cargar datos de prueba' });
+    const button = await screen.findByRole('button', { name: 'Actualizar vista' });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
-    expect(await screen.findByText(/Publicaciones aceptadas: 4\. Rechazadas: 1\./)).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/ingesta'), expect.objectContaining({ method: 'POST', headers: expect.objectContaining({ Authorization: 'Bearer token-test' }) }));
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(fetch.mock.calls.filter(([url]) => new URL(url).pathname === '/api/vigilancia')).toHaveLength(2);
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('/api/ingesta'), expect.anything());
   });
 
-  it('presenta errores controlados de ingesta', async () => {
-    fakeApi({ ingestionStatus: 503 });
+  it('oculta las áreas cuando vence el producto de SENAMHI', async () => {
+    fakeApi({ fuentes: { ...vigilancia, peligro: { ...vigilancia.peligro, valido_hasta: '2020-01-01T00:00:00Z' } } });
     render(<App />);
     await ingresar();
-    const button = await screen.findByRole('button', { name: 'Cargar datos de prueba' });
-    await waitFor(() => expect(button).toBeEnabled());
-    fireEvent.click(button);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Fallo de ingesta de prueba');
+    expect(await screen.findByText('El panel no tiene un producto vigente de SENAMHI.')).toBeInTheDocument();
+    await screen.findByText('Por verificar');
+    expect(screen.queryByText('Extremo')).not.toBeInTheDocument();
   });
 
   it('crea y actualiza usuarios, exporta CSV y cierra la sesión', async () => {

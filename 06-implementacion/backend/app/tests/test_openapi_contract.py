@@ -11,6 +11,7 @@ def test_openapi_sin_iniciar_conexiones():
 
     paths = app.openapi()['paths']
     assert '/api/health' in paths
+    assert '/api/vigilancia' in paths
     assert '/api/ingesta' in paths
     assert '/api/puntos-calor/exportar' in paths
     assert '/api/admin/usuarios' in paths

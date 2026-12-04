@@ -9,6 +9,7 @@ DETECTADO = 'PuntoCalorDetectado'
 EVALUADO = 'EvaluacionRiesgoCalculada'
 ALERTA = 'AlertaGenerada'
 AVISO = 'Evaluación experimental; un punto de calor no confirma un incendio.'
+AVISO_TERMICO = 'Foco de calor reportado por SERFOR. Verifica la ubicación con la autoridad competente.'
 
 
 def identidad(*partes):
@@ -51,7 +52,12 @@ class Observacion:
             if not math.isfinite(n) or n < 0: raise ValueError(f'{campo} inválido')
             return n
         confianza = fila.get('confidence')
-        return cls(identidad(fuente, producto, fila.get('satellite'), fila.get('instrument'), fecha, lat, lon), lat, lon, fecha, fuente, producto, str(confianza) if confianza not in (None, '') else None, numero('bright_ti4'), numero('frp'), dict(fila))
+        partes = [fuente, producto, fila.get('satellite'), fila.get('instrument'), fecha, lat, lon]
+        if fuente == 'SERFOR':
+            # OBJECTID puede cambiar al actualizar la capa; la hora publicada
+            # distingue sobrevuelos del mismo sensor sobre las mismas coordenadas.
+            partes.append(fila.get('hora_fuente'))
+        return cls(identidad(*partes), lat, lon, fecha, fuente, producto, str(confianza) if confianza not in (None, '') else None, numero('bright_ti4'), numero('frp'), dict(fila))
 
     def datos(self):
         return asdict(self)
@@ -90,5 +96,8 @@ class Evento:
         if datetime.fromisoformat(p['fecha']).tzinfo is None: raise ValueError('Fecha sin zona horaria')
         if e.tipo == DETECTADO and (not p['fuente'] or not p['producto'] or not isinstance(p['original'],dict)): raise ValueError('Fuente inválida')
         if e.tipo == EVALUADO and (p['estado'] not in ('EXPERIMENTAL','NO_EVALUADO') or p['nivel'] not in (None,'BAJO','MEDIO','ALTO') or type(p['solicitar_alerta']) is not bool): raise ValueError('Evaluación inválida')
-        if e.tipo == ALERTA and (p['canal'] != 'SIMULADO' or p['nivel'] != 'ALTO' or p['estado'] != 'PENDIENTE'): raise ValueError('Alerta fuera del alcance experimental')
+        if e.tipo == ALERTA and (p['canal'], p['nivel'], p['estado']) not in (
+            ('SIMULADO', 'ALTO', 'PENDIENTE'), ('PANEL', 'REVISAR', 'PUBLICADA')
+        ):
+            raise ValueError('Canal, prioridad o estado de alerta inválido')
         return e

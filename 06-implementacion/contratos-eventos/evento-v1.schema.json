@@ -82,7 +82,33 @@
               "brillo",
               "frp",
               "original"
-            ]
+            ],
+            "if": {
+              "properties": { "fuente": { "const": "SERFOR" } }
+            },
+            "then": {
+              "properties": {
+                "producto": { "const": "FOCOS_CALOR_SERFOR" },
+                "confianza": { "type": "null" },
+                "brillo": { "type": "null" },
+                "frp": { "type": "null" },
+                "original": {
+                  "type": "object",
+                  "required": [
+                    "id_fuente", "fecha_precision", "hora_fuente",
+                    "departamento", "provincia", "distrito"
+                  ],
+                  "properties": {
+                    "id_fuente": { "type": "integer" },
+                    "fecha_precision": { "const": "dia" },
+                    "hora_fuente": { "type": ["string", "null"] },
+                    "departamento": { "type": "string", "minLength": 1 },
+                    "provincia": { "type": "string", "minLength": 1 },
+                    "distrito": { "type": ["string", "null"] }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -106,7 +132,22 @@
               "solicitar_alerta",
               "contexto",
               "advertencia"
-            ]
+            ],
+            "if": {
+              "properties": { "version_regla": { "const": "serfor-revision-1" } }
+            },
+            "then": {
+              "properties": {
+                "estado": { "const": "NO_EVALUADO" },
+                "nivel": { "type": "null" },
+                "solicitar_alerta": { "const": true },
+                "contexto": {
+                  "type": "object",
+                  "required": ["fuente"],
+                  "properties": { "fuente": { "const": "SERFOR" } }
+                }
+              }
+            }
           }
         }
       }
@@ -129,6 +170,24 @@
               "advertencia",
               "estado",
               "canal"
+            ],
+            "oneOf": [
+              {
+                "properties": {
+                  "nivel": { "const": "ALTO" },
+                  "estado": { "const": "PENDIENTE" },
+                  "canal": { "const": "SIMULADO" }
+                }
+              },
+              {
+                "required": ["fuente"],
+                "properties": {
+                  "nivel": { "const": "REVISAR" },
+                  "estado": { "const": "PUBLICADA" },
+                  "canal": { "const": "PANEL" },
+                  "fuente": { "const": "SERFOR" }
+                }
+              }
             ]
           }
         }
