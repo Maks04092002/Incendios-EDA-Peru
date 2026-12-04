@@ -12,7 +12,7 @@ export default function Acceso({ usuario, password, setUsuario, setPassword, log
             Incendios EDA Perú
           </p>
           <h1 id="acceso-titulo">Ingresa al panel</h1>
-          <p className="acceso-descripcion">Consulta el mapa de vigilancia y los avisos de revisión.</p>
+          <p className="acceso-descripcion">Consulta las zonas de peligro y las señales de calor por verificar.</p>
           <form className="acceso-formulario" onSubmit={login} aria-busy={busy}>
             <label>
               Usuario
@@ -46,15 +46,15 @@ export default function Acceso({ usuario, password, setUsuario, setPassword, log
       <section className="acceso-territorio" aria-labelledby="acceso-territorio-titulo">
         <img className="acceso-imagen" src={paisaje} alt="" fetchpriority="high" />
         <div className="acceso-territorio-contenido">
-          <h2 id="acceso-territorio-titulo">Vigilancia de incendios en el Perú</h2>
+          <h2 id="acceso-territorio-titulo">Riesgo de incendios en el Perú</h2>
           <dl className="acceso-fuentes">
             <div>
               <dt>Focos satelitales</dt>
-              <dd>NASA FIRMS y SERFOR ubican señales de calor para revisar en el mapa.</dd>
+              <dd>NASA FIRMS y SERFOR publican señales de calor que requieren verificación.</dd>
             </div>
             <div>
               <dt>Peligro meteorológico</dt>
-              <dd>SENAMHI estima dónde el tiempo favorece la propagación del fuego.</dd>
+              <dd>SENAMHI identifica zonas con condiciones que favorecen la propagación del fuego.</dd>
             </div>
           </dl>
           <p className="acceso-aclaracion">Paisaje peruano ilustrativo</p>

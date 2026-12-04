@@ -48,7 +48,7 @@ describe('monitoreo WebGIS', () => {
   it('muestra observaciones, alertas y el estado del mapa después de iniciar sesión', async () => {
     render(<App />);
     await ingresar();
-    expect(await screen.findByRole('heading', { name: 'Vigilancia de incendios' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Riesgo de incendios' })).toBeInTheDocument();
     expect(await screen.findByText('Por verificar')).toBeInTheDocument();
     expect(screen.getByText('Extremo')).toBeInTheDocument();
     expect(await screen.findByTestId('mapa-mock')).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe('monitoreo WebGIS', () => {
     fakeApi({ role: 'analista', points: [], alerts: [] });
     render(<App />);
     await ingresar();
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vigilancia de incendios' })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Riesgo de incendios' })).toBeInTheDocument());
     await waitFor(() => expect(screen.queryByText('Cargando…')).not.toBeInTheDocument());
     expect(await screen.findByText('No se encontraron focos para estos filtros.')).toBeInTheDocument();
     expect(screen.getByText('No hay avisos recientes para mostrar.')).toBeInTheDocument();
@@ -79,7 +79,7 @@ describe('monitoreo WebGIS', () => {
   it('aplica filtros y permite desactivar la actualización automática', async () => {
     render(<App />);
     await ingresar();
-    await screen.findByRole('heading', { name: 'Vigilancia de incendios' });
+    await screen.findByRole('heading', { name: 'Riesgo de incendios' });
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-11-27' } });
     await waitFor(() => expect(fetch.mock.calls.some(([url]) => {
       const parsed = new URL(url);

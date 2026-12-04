@@ -86,8 +86,8 @@ export default function App(){
   <section id="observaciones" aria-labelledby="titulo-observaciones">
     <div className="encabezado-pagina">
       <div>
-        <h1 id="titulo-observaciones">Vigilancia de incendios</h1>
-        <p>Focos de calor y áreas de peligro meteorológico en Perú.</p>
+        <h1 id="titulo-observaciones">Riesgo de incendios</h1>
+        <p>Zonas de peligro meteorológico y señales de calor por verificar en Perú.</p>
       </div>
       <div className="acciones-encabezado">
         <span className="hora-local">Perú <span>UTC−05</span></span>
