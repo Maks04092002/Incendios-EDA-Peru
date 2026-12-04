@@ -53,6 +53,15 @@ $env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $admin).Password
 
 Compruebe `http://127.0.0.1:8001/api/health` y `http://127.0.0.1:8001/docs`. El campo `cache_configurada` indica que la API recibió `REDIS_URL`; no sustituye un PING autenticado.
 
+Swagger pertenece al proceso FastAPI. Para reconocerlo, compruebe que `/docs` y `/openapi.json` respondan correctamente y que `/api/health` indique `almacenamiento: postgresql-postgis`. Si otro proceso ocupa `8001`, consulte el puerto donde arrancó `uvicorn`. En Windows puede identificar al propietario con estos comandos. Un servidor de vista previa del WebGIS puede responder en `/api/health` sin ofrecer Swagger.
+
+```powershell
+$procesoApi = (Get-NetTCPConnection -LocalPort 8001 -State Listen).OwningProcess
+Get-CimInstance Win32_Process -Filter "ProcessId=$procesoApi" | Select-Object Name,CommandLine
+```
+
+La URL `127.0.0.1` solo funciona en el equipo que ejecuta la API. La docente podrá abrir la documentación REST desde otro equipo cuando el servicio se publique con una URL accesible en el despliegue.
+
 ## 4. Ejecutar consumidores RabbitMQ
 
 Tras iniciar la API y crear el administrador, abra tres consolas y ejecute un comando por consola. Cada iniciador carga las variables de `.env.local`:
@@ -90,3 +99,7 @@ docker compose --env-file .env.local -f compose.servicios.yml stop
 ```
 
 No elimine volúmenes ni bases existentes desde esta guía.
+
+## Preparación del Sprint 3 en Oracle Cloud
+
+Antes de habilitar una URL pública, seleccione la arquitectura de la VM y compruebe que todas las imágenes y dependencias funcionen en ella. La imagen `postgis/postgis:16-3.7` del Compose actual se publica para `linux/amd64`; una VM Ampere A1 requiere PostGIS compatible con ARM64. Prepare la configuración privada de la API, el arranque persistente de la API y sus tres consumidores, el proxy HTTPS y el almacenamiento de PostgreSQL. Finalmente verifique desde otra red `/api/health`, `/docs`, el acceso autenticado, un flujo completo de foco a aviso y la lectura de SENAMHI. Documente la URL y los componentes utilizados para la presentación. [Plataformas de la imagen PostGIS](https://hub.docker.com/v2/repositories/postgis/postgis/tags/16-3.7)
