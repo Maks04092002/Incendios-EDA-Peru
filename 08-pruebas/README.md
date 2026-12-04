@@ -34,7 +34,7 @@ Los informes completos HTML, LCOV y XML se mantienen como artefactos locales o d
 
 El 2/12/2026 se amplió la medición para incluir `Mapa.jsx`: 18 pruebas aprobadas, 6 integraciones omitidas sin API aislada, y cobertura de 79.1% sentencias, 77.69% ramas, 70.96% funciones y 81.88% líneas. La tabla anterior conserva las cifras históricas del 27/11, que excluían el mapa. Véase [Resultados](RESULTADOS-PRUEBAS.md).
 
-La colección Postman aún no se ha ejecutado con Newman. Para ejecutarla completa se necesitan puntos demo ya persistidos antes de la solicitud 04 y un `analyst_token` obtenido para una cuenta analista de prueba antes de la solicitud 16. La ingesta 07 modifica el entorno, así que use una base o esquema aislado; no exporte tokens ni contraseñas reales.
+El 4/12/2026, Newman aprobó las 16 solicitudes y 16 aserciones de la colección. Para reproducir el recorrido, carga puntos demo antes de la solicitud 04 y configura `analyst_token` con una cuenta analista de prueba antes de la solicitud 16. Ejecuta la ingesta 07 en un esquema aislado. Consulta el [estado revisado del Sprint 2](../ESTADO-SPRINT-2.md) para las cifras actuales de Jest y Pytest.
 
 ## Contenido
 

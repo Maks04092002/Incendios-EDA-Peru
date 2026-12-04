@@ -4,7 +4,7 @@ Proyecto académico de Arquitectura de Software (IS-488, UNSCH) para el monitore
 
 ## Estado del Sprint 2
 
-El incremento local se ha probado con PostgreSQL/PostGIS, RabbitMQ y Redis. La revisión del 2 de diciembre corrigió el mapa y amplió la cobertura medida; siguen pendientes varias validaciones de calidad y NASA FIRMS externo. Los resultados y límites se detallan en [ESTADO-SPRINT-2.md](ESTADO-SPRINT-2.md), [07-infraestructura](07-infraestructura/README.md), [08-pruebas](08-pruebas/README.md) y [09-validacion-atributos-calidad](09-validacion-atributos-calidad/README.md).
+El incremento local se ha probado con PostgreSQL/PostGIS, RabbitMQ y Redis. La revisión del 4 de diciembre confirmó los seis módulos, la consulta real de NASA FIRMS y la integración REST. Los resultados y las validaciones pendientes se detallan en [ESTADO-SPRINT-2.md](ESTADO-SPRINT-2.md), [07-infraestructura](07-infraestructura/README.md), [08-pruebas](08-pruebas/README.md) y [09-validacion-atributos-calidad](09-validacion-atributos-calidad/README.md).
 
 ## Vigilancia automática del Perú
 
@@ -131,7 +131,7 @@ El workflow [ci.yml](.github/workflows/ci.yml) instala dependencias, usa PostGIS
 
 ## Límites actuales
 
-- NASA FIRMS real permanece pendiente de una clave autorizada; se probaron fixtures y mocks de CSV, límites, errores HTTP y reintentos.
+- NASA FIRMS funciona con una clave autorizada en el backend. Se verificó una consulta real limitada a Perú y se ejercitaron CSV, límites y reintentos con respuestas simuladas.
 - La carga masiva y la comparación de varias instancias de consumidores no se declaran realizadas hasta contar con recursos y resultados de ejecución.
 - Las capas territoriales oficiales, notificaciones reales, RTO/RPO y una evaluación de riesgo validada por el dominio quedan fuera de este incremento.
 

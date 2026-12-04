@@ -5,22 +5,22 @@ Esta secuencia usa solo el entorno local y datos demo. No presentar las observac
 ## Preparación
 
 1. Iniciar PostgreSQL/PostGIS, RabbitMQ y Redis con [07-infraestructura/DESPLIEGUE.md](07-infraestructura/DESPLIEGUE.md).
-2. Iniciar FastAPI en `127.0.0.1:8001`, los tres consumidores RabbitMQ y el WebGIS.
+2. Iniciar FastAPI en `127.0.0.1:8001` con `VIGILANCIA_AUTOMATICA=0` en un esquema demo, además de los tres consumidores RabbitMQ y el WebGIS.
 3. Abrir Swagger, RabbitMQ Management y el WebGIS. Usar un administrador de demostración configurado localmente; no proyectar variables ni tokens.
 
 ## Recorrido sugerido
 
 | Paso | Demostración | Evidencia visible |
 |---:|---|---|
-| 1 | Abrir WebGIS e iniciar sesión | Tabla, mapa, filtros, alertas simuladas y aviso de alcance |
+| 1 | Abrir WebGIS e iniciar sesión | Mapa, controles de capas, tabla, filtros y estado de las fuentes |
 | 2 | Abrir `/docs` | Contrato OpenAPI y endpoints protegidos |
-| 3 | Enviar `POST /api/ingesta` con `fuente: demo` | `202`, 4 publicados y 1 registro rechazado por coordenada inválida |
-| 4 | Consultar `/api/ingesta/estado` | Modo de broker y explicación de entrega |
+| 3 | En un esquema nuevo, activar `alertas_demo` en Swagger y enviar `POST /api/ingesta` con `fuente: demo` | `202`, 4 publicados y 1 registro rechazado por coordenada inválida |
+| 4 | Consultar `/api/ingesta/estado` y `/api/alertas` | Modo del broker y una alerta de canal `SIMULADO` después del procesamiento |
 | 5 | Abrir RabbitMQ Management | Exchange `incendios.eventos`, bindings, tres consumidores y DLQ |
 | 6 | Mostrar PostgreSQL/PostGIS | Registros, SRID 4326, índices y ejecución de `analisis.sql` en solo lectura |
 | 7 | Ejecutar/mostrar Redis | PING autenticado, una clave de consulta, TTL y resultados de `medir.py` |
 | 8 | Ejecutar `npm run test:coverage` | Pruebas Jest y porcentajes; las seis de integración requieren API y base de prueba aisladas |
-| 9 | Ejecutar Pytest con esquema de prueba | 37 pruebas y cobertura backend |
+| 9 | Ejecutar Pytest con esquema de prueba | 55 pruebas aprobadas en la [revisión del 4/12](ESTADO-SPRINT-2.md) |
 | 10 | Abrir GitHub Actions tras el push | Job CI, servicios aislados y artefactos |
 | 11 | Mostrar scripts k6 y matriz | Progresión hasta 2,000 VUs configurada y nivel ejecutado declarado |
 | 12 | Cerrar con la matriz de calidad | Cumple, parcialmente cumplido y pendientes sin ocultarlos |
