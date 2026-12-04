@@ -1,22 +1,27 @@
 # Actores del Sistema
 
-## Actores Humanos
+## Actores humanos
+
+Los perfiles institucionales describen a los usuarios previstos en el Sprint 1. En la aplicación, el rol `analista` consulta el panel y el rol `admin` también gestiona usuarios, configuración y auditoría.
+
 | Actor | ¿Qué necesita realizar? |
 | :--- | :--- |
-| **Brigadista / Bombero Forestal** | Recibir notificaciones experimentales (SMS/Push, según canal disponible) con la ubicación reportada de puntos de calor, sin garantía de latencia ni precisión exacta. |
+| **Brigadista / Bombero Forestal** | Revisar la ubicación y fecha del foco en el panel para orientar la verificación en campo. El Sprint 1 contempló el aviso directo por SMS o push como una posible ampliación. |
 | **Analista COEN** | Monitorear el WebGIS y revisar evaluaciones experimentales. |
 | **Analista INDECI** | Consultar y exportar información histórica para informes. |
-| **Gestor Ambiental SERFOR / MINAM** | Consultar datos históricos, evaluar afectación de áreas naturales protegidas y descargar reportes. |
-| **Administrador del Sistema** | Monitorear la salud de los nodos de mensajería (RabbitMQ), gestionar accesos (JWT) y configurar tópicos/colas regionales. |
+| **Gestor Ambiental SERFOR / MINAM** | Consultar focos por fuente, revisar las zonas de peligro meteorológico y exportar observaciones. La superposición con áreas naturales protegidas es una necesidad de análisis territorial pendiente. |
+| **Administrador del Sistema** | Gestionar usuarios, roles y parámetros de la aplicación, consultar la auditoría y supervisar el estado de la mensajería. |
 | **Responsable de datos** | Conservar y consultar observaciones históricas. |
 
 ## Sistemas Externos y Fuentes de Datos
+
 | Sistema Externo | Tipo de Integración | Función en el Sistema |
 | :--- | :--- | :--- |
-| **NASA FIRMS (VIIRS / MODIS)** | API REST / Polling | Ingesta continua de anomalías térmicas y puntos de calor activos. |
-| **Copernicus (Sentinel-2/3)** | API REST / OData | Provisión de imágenes multiespectrales para cálculo de índices NDVI/NDWI. |
-| **NOAA (GOES-16)** | Feeds en Tiempo Real | Datos satelitales geostacionarios de alta frecuencia temporal. |
-| **SENAMHI** | API REST / Service | Datos meteorológicos locales (viento, humedad relativa, temperatura). |
-| **Servicios de Notificación** | Webhook / SMTP / SMS Gateway | Difusión automatizada de alertas críticas a brigadas y autoridades. |
+| **SERFOR** | Servicio geográfico ArcGIS REST | Provee focos satelitales de calor en Perú. La vigilancia los consulta cada 15 minutos. |
+| **NASA FIRMS** | API de área, CSV | Provee detecciones VIIRS NOAA-20 dentro del Perú. La consulta se realiza cada 30 minutos con la clave configurada en el servidor. |
+| **SENAMHI** | Geoportal IDESEP, WFS / GeoJSON | Provee la capa del índice meteorológico de incendios (FWI). La vigilancia consulta cada hora y comprueba la vigencia del producto para el día en Perú. |
+| **NASA GIBS y OpenStreetMap** | Teselas cartográficas | Proporcionan al navegador los mapas base de imágenes y calles. |
 
-NASA FIRMS es la fuente inicial prevista. Copernicus, GOES-16 y SENAMHI son integraciones candidatas, no implementadas ni confirmadas para el alcance inicial.
+El gestor de SERFOR es un perfil de usuario previsto. El servicio geográfico de SERFOR es la fuente que consulta automáticamente la aplicación. Copernicus y GOES-16 figuraron como fuentes candidatas del Sprint 1. Los avisos operativos se muestran en el panel y la demostración admite un canal de notificación simulado.
+
+[Contexto C4](../04-modelo-c4/Nivel1-DiagramadeContextodelSistema.md)

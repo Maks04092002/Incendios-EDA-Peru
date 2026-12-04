@@ -1,6 +1,6 @@
 # Incendios EDA Perú
 
-Proyecto académico de Arquitectura de Software (IS-488, UNSCH) para el monitoreo local de observaciones satelitales de puntos de calor, su evaluación experimental y la visualización geoespacial. Un punto de calor no confirma un incendio, y la evaluación implementada no es un modelo predictivo validado.
+Proyecto académico de Arquitectura de Software (IS-488, UNSCH) para la vigilancia preventiva de incendios en el Perú. El WebGIS muestra focos de calor de SERFOR y NASA FIRMS para verificación en campo, junto con las zonas de peligro meteorológico que publica SENAMHI.
 
 ## Estado del Sprint 2
 
@@ -8,21 +8,22 @@ El incremento local se ha probado con PostgreSQL/PostGIS, RabbitMQ y Redis. La r
 
 ## Vigilancia automática del Perú
 
-El backend consulta el visor geográfico de SERFOR para mostrar focos satelitales recientes y emitir avisos de revisión en el panel. Si el servidor tiene `NASA_FIRMS_MAP_KEY`, añade detecciones de NASA FIRMS cada 30 minutos. También consulta la vigilancia meteorológica FWI de SENAMHI y destaca las principales áreas de peligro alto, muy alto y extremo. Cada fuente muestra su estado y la hora de la última actualización. Los focos requieren verificación en campo y el peligro meteorológico describe condiciones favorables al fuego. [Guía de monitoreo y operación](06-implementacion/README.md#vigilancia-automática-del-perú)
+El backend consulta el visor de SERFOR cada 15 minutos. Con `NASA_FIRMS_MAP_KEY` en el servidor, consulta NASA FIRMS cada 30 minutos. Para SENAMHI consulta cada hora el índice meteorológico de incendios (FWI). El panel muestra la vigencia del producto y la hora peruana del último intento de consulta mientras espera el boletín del día. [Guía de monitoreo y operación](06-implementacion/README.md#vigilancia-automática-del-perú)
 
 ```mermaid
-flowchart LR
-  F[Fuente demo o NASA FIRMS] --> A[FastAPI / ingesta]
-  A --> X[(RabbitMQ: incendios.eventos)]
-  X --> P[Consumidor persistencia]
-  X --> R[Consumidor procesamiento]
-  R --> N[Consumidor alertas]
-  P --> DB[(PostgreSQL + PostGIS)]
-  R --> DB
-  N --> DB
-  W[WebGIS React + MapLibre] --> A
-  A --> C[(Redis cache-aside)]
-  C --> DB
+flowchart TB
+  F["SERFOR y NASA FIRMS"] -->|Focos satelitales| A["FastAPI · vigilancia y consultas"]
+  S["SENAMHI"] -->|Producto FWI| A
+  A -->|PuntoCalorDetectado| X[(RabbitMQ)]
+  X -->|Observaciones| R[Procesamiento]
+  R -->|Evaluaciones y avisos| X
+  X -->|Eventos| P[Persistencia]
+  P -->|Guarda registros| DB[(PostgreSQL + PostGIS)]
+  X -->|Alertas| N[Consumidor de alertas]
+  N -->|Registra entregas simuladas| DB
+  W["WebGIS · React y MapLibre"] -->|Consultas REST| A
+  A -->|Lee registros y guarda el FWI| DB
+  A -->|Caché de listados de focos| C[(Redis opcional)]
 ```
 
 La API REST sirve consultas, autenticación y administración. RabbitMQ transporta los eventos `PuntoCalorDetectado`, `EvaluacionRiesgoCalculada` y `AlertaGenerada`; los efectos persistidos son idempotentes por identidad de evento. Redis acelera únicamente consultas de puntos de calor, con TTL configurable de 15 segundos. No almacena credenciales, JWT ni datos administrativos.
@@ -42,6 +43,8 @@ La API REST sirve consultas, autenticación y administración. RabbitMQ transpor
 
 ```text
 01-analisis-de-sistema/             Línea base de requisitos y escenarios
+02-arquitectura-de-software/        Capas, componentes y decisiones de arquitectura
+04-modelo-c4/                       Vistas de contexto, contenedores, componentes, código y secuencia
 05-especificaciones-sdd/            Criterios de aceptación
 06-implementacion/                  API, workers, WebGIS y contratos
 07-infraestructura/                 Compose, scripts, análisis y evidencias
@@ -95,7 +98,9 @@ npm run dev
 | PostgreSQL/PostGIS | `127.0.0.1:5434` |
 | Redis | `127.0.0.1:6380` |
 
-Consulta [07-infraestructura/DESPLIEGUE.md](07-infraestructura/DESPLIEGUE.md) para variables y comprobaciones de salud. Esta guía describe un entorno local, no un despliegue de producción.
+Las variables y comprobaciones de salud del entorno local están en la [guía de despliegue](07-infraestructura/DESPLIEGUE.md).
+
+Para el despliegue previsto en Oracle Cloud, el Compose actual usa `postgis/postgis:16-3.7`, publicada para `linux/amd64`. Si se elige una VM Ampere A1 (ARM64), hará falta una instalación o imagen de PostGIS compatible con esa arquitectura. [Compose del proyecto](06-implementacion/compose.postgis.yml) · [Plataformas de la imagen en Docker Hub](https://hub.docker.com/v2/repositories/postgis/postgis/tags/16-3.7)
 
 ## Pruebas y cobertura verificadas
 
@@ -133,6 +138,6 @@ El workflow [ci.yml](.github/workflows/ci.yml) instala dependencias, usa PostGIS
 
 - NASA FIRMS funciona con una clave autorizada en el backend. Se verificó una consulta real limitada a Perú y se ejercitaron CSV, límites y reintentos con respuestas simuladas.
 - La carga masiva y la comparación de varias instancias de consumidores no se declaran realizadas hasta contar con recursos y resultados de ejecución.
-- Las capas territoriales oficiales, notificaciones reales, RTO/RPO y una evaluación de riesgo validada por el dominio quedan fuera de este incremento.
+- El mapa permite superponer el FWI de SENAMHI sobre los focos. Quedan pendientes el cruce automático con áreas naturales protegidas, las notificaciones por canales externos, los objetivos de recuperación (RTO/RPO) y la validación científica de la evaluación de riesgo.
 
 Las decisiones del Sprint 1 se conservan como línea base en [01-analisis-de-sistema](01-analisis-de-sistema/). Para una demostración guiada consulte [GUIA-DEMO-SPRINT-2.md](GUIA-DEMO-SPRINT-2.md).

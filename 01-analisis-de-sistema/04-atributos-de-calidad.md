@@ -1,9 +1,6 @@
 # Atributos de Calidad
 
-Estos atributos son objetivos de evaluación del sistema propuesto. El
-repositorio todavía no contiene la integración NASA FIRMS, RabbitMQ,
-PostgreSQL/PostGIS ni los servicios Python/FastAPI; por tanto, ningún valor de
-rendimiento, disponibilidad o fiabilidad se considera medido.
+Estos atributos guían la evaluación del sistema. El Sprint 2 incluye comprobaciones locales de FastAPI, PostGIS, RabbitMQ, Redis y las fuentes del panel. El alcance y los resultados registrados se detallan en el [cierre del Sprint 2](../ESTADO-SPRINT-2.md).
 
 | ID | Atributo | Enfoque de evaluación |
 | :--- | :--- | :--- |
@@ -18,7 +15,7 @@ rendimiento, disponibilidad o fiabilidad se considera medido.
 
 ## Límites de interpretación
 
-- La disponibilidad de NASA FIRMS no es la disponibilidad del sistema propio.
+- Medir por separado la disponibilidad de la API propia, la de SERFOR y NASA FIRMS y la vigencia del producto de SENAMHI.
 - La disponibilidad de una observación satelital no equivale al tiempo de
   procesamiento interno ni al tiempo de notificación.
 - Un punto de calor es una observación; no representa un incendio confirmado.

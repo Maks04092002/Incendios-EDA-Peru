@@ -2,17 +2,9 @@
 
 ## 1. Propósito y estado
 
-Este documento convierte los atributos de calidad del proyecto en indicadores
-observables, procedimientos reproducibles y evidencias auditables. Describe
-pruebas futuras para el sistema EDA propuesto; no contiene resultados
-inventados.
+Este plan del Sprint 1 define indicadores, procedimientos y evidencias. La matriz más abajo conserva el estado inicial de la planificación. Para conocer las mediciones locales realizadas y los escenarios pendientes, consultar el [estado del Sprint 2](../ESTADO-SPRINT-2.md) y la [matriz de validación](../09-validacion-atributos-calidad/MATRIZ-VALIDACION.md).
 
-**Estado global:** NO EJECUTADO. El código actual es un boilerplate Angular de
-marketplace; todavía no existen los servicios Python/FastAPI, RabbitMQ,
-PostgreSQL/PostGIS, NASA FIRMS ni el WebGIS de monitoreo.
-
-Las cargas se deben ejecutar con datos locales o respuestas simuladas. No se
-deben realizar cargas intensivas contra NASA FIRMS.
+Las pruebas de carga emplean datos locales o respuestas simuladas de SERFOR, NASA FIRMS y SENAMHI.
 
 ## 2. Relación con requisitos no funcionales
 
@@ -107,9 +99,7 @@ por sí sola buena mantenibilidad.
   mensajes_evaluados × 100`.
 - Número de errores de integración y porcentaje de pruebas de contrato
   satisfactorias.
-- Probar formatos CSV/JSON y diferencias documentadas de productos
-  satelitales; no asumir que confianza o temperatura tienen el mismo
-  significado en todas las fuentes.
+- Probar el CSV de NASA FIRMS y las respuestas paginadas de SERFOR. Comprobar las fechas, los niveles y las geometrías del producto FWI de SENAMHI. Usar los campos de confianza conforme a la fuente.
 
 ### 3.8 Usabilidad del WebGIS
 
@@ -119,9 +109,9 @@ por sí sola buena mantenibilidad.
 - Las pruebas deben usar usuarios de prueba y datos controlados; no se
   inventan resultados.
 
-## 4. Matriz de métricas
+## 4. Matriz de métricas del Sprint 1
 
-| ID | Atributo | Métrica | Método | Unidad | Objetivo | Herramienta | Evidencia | Estado |
+| ID | Atributo | Métrica | Método | Unidad | Objetivo | Herramienta | Evidencia | Estado al formular el plan |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | M-REN-01 | Rendimiento | p50/p95/p99 de procesamiento | Timestamps recepción-confirmación | ms | Pendiente de línea base | Logs, Python | CSV y configuración | NO EJECUTADO |
 | M-REN-02 | Rendimiento | Throughput confirmado | Confirmados/intervalo | eventos/s | Pendiente de línea base | Python | CSV y gráfico | NO EJECUTADO |
@@ -199,9 +189,7 @@ casos de contrato definidos deben conformar.
 ### PR-06 — Mantenibilidad y usabilidad
 
 **Objetivo:** medir indicadores parciales de código y tareas del WebGIS.  
-**Procedimiento:** ejecutar cobertura/análisis estático y, cuando exista el
-WebGIS, observar tareas de consulta, filtro y lectura de alertas con usuarios
-de prueba.  
+**Procedimiento:** ejecutar cobertura y análisis estático. Observar tareas de consulta, filtro y lectura de avisos con usuarios de prueba en el WebGIS.
 **Criterio:** comparar con línea base y registrar desviaciones.  
 **Evidencia:** reportes de cobertura/complejidad, cuestionario y tiempos
 anonimizados.
@@ -235,19 +223,13 @@ Archivo o captura de evidencia:
   repositorio y consulta geoespacial.
 - PostGIS puede resolver consultas espaciales del dominio, pero su rendimiento
   depende de modelo, índices, volumen y consulta; debe verificarse con
-  `EXPLAIN ANALYZE` cuando exista la base.
+  `EXPLAIN ANALYZE` sobre las consultas del escenario.
 - Clean Architecture y puertos/adaptadores reducen acoplamiento previsto y
   facilitan pruebas, pero no garantizan mantenibilidad sin diseño y pruebas
   disciplinadas.
 - Confirmaciones e idempotencia mejoran la fiabilidad prevista, a cambio de
   complejidad de estado, claves y recuperación.
 
-## 8. Pendientes
+## 8. Seguimiento
 
-1. Implementar el primer flujo vertical con eventos locales.
-2. Definir esquemas y claves de idempotencia.
-3. Seleccionar hardware/entorno y aprobar una línea base.
-4. Definir objetivos RTO/RPO si el alcance los requiere.
-5. Implementar pruebas unitarias, de contrato, integración, carga y usabilidad.
-6. Ejecutar las pruebas y completar las plantillas sin convertir objetivos en
-   resultados.
+El Sprint 2 incorporó el flujo de eventos, los contratos, la persistencia, los adaptadores y las pruebas de integración. El cierre local registró carga REST hasta 10 usuarios virtuales y una prueba de recuperación del consumidor de persistencia. Para completar los escenarios originales quedan el lote de 1.000 eventos, la comparación con varios consumidores, la recuperación de la API, la progresión de carga y el estudio con participantes. [Resultados y pendientes del Sprint 2](../ESTADO-SPRINT-2.md)

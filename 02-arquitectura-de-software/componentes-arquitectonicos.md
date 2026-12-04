@@ -1,52 +1,32 @@
-# Componentes Arquitectónicos
-
-Este documento separa capacidades funcionales, contenedores C4, servicios
-propuestos y tecnologías. Los servicios descritos aquí son diseño previsto;
-no se presentan como implementados.
+# Componentes arquitectónicos
 
 ## Módulos funcionales
 
-| Módulo | Responsabilidad | Funciones principales |
-| :--- | :--- | :--- |
-| Gestión de Datos Satelitales | Incorporar observaciones externas | Consultar la fuente, adaptar formatos, validar estructura y publicar eventos. |
-| Gestión de Puntos de Calor | Administrar el ciclo de vida de observaciones | Registrar, deduplicar, consultar y conservar puntos de calor. |
-| Evaluación Experimental del Riesgo | Aplicar reglas versionadas a una observación | Combinar atributos disponibles, contexto territorial y producir un nivel experimental. |
-| Monitoreo Geoespacial | Presentar información territorial | Consultar puntos, capas y evaluaciones; representar mapas y filtros. |
-| Gestión de Alertas | Gestionar resultados que requieren notificación | Crear eventos de alerta experimental, registrar su estado y distribuirlos por canales configurados. |
-| Administración del Sistema | Controlar operación y acceso | Gestionar usuarios, roles, parámetros, fuentes y auditoría. |
+| Módulo | Responsabilidad en el sistema |
+| --- | --- |
+| M1 · Gestión de Datos Satelitales | Consultar SERFOR y NASA FIRMS, normalizar los focos válidos y publicar `PuntoCalorDetectado`. |
+| M2 · Gestión de Puntos de Calor | Persistir los eventos por tipo e identificador y consultar las observaciones con filtros. |
+| M3 · Evaluación Experimental del Riesgo | Aplicar reglas versionadas por fuente. Los focos reales se registran con estado `NO_EVALUADO`. La estrategia de prueba calcula niveles experimentales con datos sintéticos. |
+| M4 · Monitoreo Geoespacial | Mostrar focos, evaluaciones y avisos en el WebGIS. Superponer las zonas vigentes del FWI de SENAMHI y mostrar la última consulta a esa fuente. |
+| M5 · Gestión de Alertas | Publicar avisos de revisión en el panel para los focos de SERFOR y las detecciones de FIRMS con confianza nominal o alta. El canal simulado registra entregas de prueba. |
+| M6 · Administración del Sistema | Autenticar usuarios, controlar permisos por rol, gestionar configuración y consultar auditoría. |
 
-RabbitMQ, PostgreSQL, PostGIS, FastAPI, Python, React y Leaflet son tecnologías
-o infraestructura. No son módulos funcionales. Los microservicios son una
-posible división de implementación y tampoco son sinónimos de módulos.
+## Unidades de ejecución
 
-## Servicios propuestos
+| Unidad | Tecnología y función |
+| --- | --- |
+| WebGIS | Cliente React con MapLibre GL JS. Obtiene los datos por REST y las teselas de NASA GIBS u OpenStreetMap. |
+| API y vigilancia | FastAPI publica la API de consulta y administración. `Vigilancia` coordina la adquisición por fuente, con estado y fechas en PostgreSQL. |
+| Broker distribuido | RabbitMQ distribuye los eventos y mantiene una cola para cada consumidor. |
+| Consumidores | Tres procesos Python ejecutan los manejadores de `persistencia`, `procesamiento` y `alertas` en modo RabbitMQ. El modo local ejecuta los manejadores con `WorkerLocal`. |
+| Almacenamiento | PostgreSQL/PostGIS conserva datos geográficos, producto meteorológico, usuarios y auditoría. Redis es una caché opcional para listados de focos. |
 
-| Servicio propuesto | Responsabilidad | Módulos atendidos |
-| :--- | :--- | :--- |
-| Servicio de Ingesta Satelital | Adaptar una fuente y publicar `PuntoCalorDetectado` | Gestión de Datos Satelitales |
-| Servicio de Procesamiento | Consumir, validar y evaluar observaciones | Evaluación Experimental del Riesgo |
-| Servicio de Persistencia Geoespacial | Consumir eventos y persistirlos mediante un repositorio | Gestión de Puntos de Calor |
-| Servicio de Alertas | Consumir `AlertaGenerada` y coordinar canales | Gestión de Alertas |
-| API de Consulta y WebGIS | Exponer consultas y representar información | Monitoreo Geoespacial |
-| Administración | Exponer operaciones protegidas de configuración | Administración del Sistema |
+## Integración de las fuentes
 
-## Flujo EDA propuesto
+| Proveedor | Entrada y tratamiento | Salida para el analista |
+| --- | --- | --- |
+| SERFOR | El adaptador consulta páginas GeoJSON del servicio ArcGIS REST. Conserva procedencia, jurisdicción y fecha de la observación. | Foco y aviso para verificar en campo. |
+| NASA FIRMS | El adaptador consulta CSV del producto `VIIRS_NOAA20_NRT` con una clave en el servidor y filtra detecciones dentro del límite del Perú. | Foco con confianza de origen y aviso cuando corresponde. |
+| SENAMHI | El adaptador consulta el FWI por WFS. Comprueba la fecha del producto y solicita geometrías cuando hay niveles elevados. | Áreas de peligro meteorológico con vigencia. Mientras espera un producto válido, el panel informa la hora de la última consulta. |
 
-```mermaid
-flowchart LR
-    Fuente["NASA FIRMS<br/>(sistema externo)"] --> Ingesta["Servicio de Ingesta"]
-    Ingesta -->|PuntoCalorDetectado| Broker[("RabbitMQ")]
-    Broker -->|PuntoCalorDetectado| Procesamiento["Servicio de Procesamiento"]
-    Broker -->|PuntoCalorDetectado / EvaluacionRiesgoCalculada / AlertaGenerada| Persistencia["Servicio de Persistencia"]
-    Procesamiento -->|EvaluacionRiesgoCalculada / AlertaGenerada| Broker
-    Broker -->|AlertaGenerada| Alertas["Servicio de Alertas"]
-    Persistencia --> Repositorio["Repositorio geoespacial"]
-    Repositorio --> DB[("PostgreSQL + PostGIS")]
-    API["API de Consulta"] --> Repositorio
-    WebGIS["WebGIS"] --> API
-    ADMIN["Administración"] -->|REST| ADMINAPI["API de Administración"]
-    ADMINAPI --> DB
-```
-
-La persistencia se realiza mediante un consumidor y un repositorio; RabbitMQ no
-escribe directamente en PostgreSQL.
+El diagrama de contenedores identifica qué componentes se comunican y por qué protocolo. El diagrama de código detalla las dependencias del evaluador. [Contenedores](../04-modelo-c4/Nivel2-DiagramadeContenedores.md) · [Código del evaluador](../04-modelo-c4/Nivel4-DiagramadeCodigo.md) · [Composición del backend](../06-implementacion/backend/app/infraestructura/composicion.py)

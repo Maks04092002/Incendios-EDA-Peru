@@ -1,74 +1,41 @@
-# Enfoque Arquitectónico del Sistema
+# Enfoque arquitectónico del sistema
 
 ## 1. Enfoque general
 
-El sistema adopta la **Arquitectura Orientada a Eventos (EDA)** como estilo
-principal. La ingesta, evaluación, persistencia y generación de alertas se
-desacoplan mediante eventos transportados por RabbitMQ. Las consultas del
-WebGIS y la administración se realizan mediante una API REST síncrona.
+El sistema adopta la **arquitectura orientada a eventos (EDA)** para los focos de calor. SERFOR y NASA FIRMS alimentan la ingesta automática. Los consumidores de persistencia, procesamiento y alertas se comunican mediante el broker. El WebGIS consulta el estado disponible mediante la API REST.
 
-Microservicios es una organización distribuida propuesta, no una obligación
-de crear un servicio por cada módulo funcional. La arquitectura en capas
-representa la organización inicial; Clean Architecture y arquitectura
-hexagonal orientan el diseño interno mediante casos de uso, puertos y
-adaptadores.
-
-La fuente satelital priorizada en el alcance actual es NASA FIRMS. Copernicus,
-GOES-16 y otras fuentes pueden incorporarse posteriormente mediante nuevos
-adaptadores, sin presentarse como integraciones existentes.
+La vigilancia meteorológica tiene su propio ciclo. FastAPI consulta SENAMHI, valida el día de vigencia y registra el producto FWI y el estado de la consulta en PostgreSQL. El navegador puede consultar ese estado incluso cuando el proveedor sigue publicando el boletín anterior.
 
 ## 2. Relación con los módulos funcionales
 
-Los seis módulos funcionales son:
-
-1. **Gestión de Datos Satelitales:** obtiene, valida y normaliza observaciones.
-2. **Gestión de Puntos de Calor:** registra, consulta y administra observaciones.
-3. **Evaluación Experimental del Riesgo:** aplica reglas versionadas y experimentales.
-4. **Monitoreo Geoespacial:** visualiza observaciones y evaluaciones en mapas.
-5. **Gestión de Alertas:** genera, registra y presenta notificaciones experimentales.
-6. **Administración del Sistema:** administra usuarios, permisos, configuración y auditoría.
-
-Los módulos son capacidades funcionales. RabbitMQ, PostgreSQL, PostGIS,
-FastAPI, Python, React y Leaflet son infraestructura o tecnologías previstas.
+Los seis módulos del Sprint 1 cubren ingesta satelital, puntos de calor, evaluación experimental, monitoreo geoespacial, alertas y administración. La vigilancia de SERFOR y NASA FIRMS alimenta los módulos de ingesta y procesamiento. La capa de SENAMHI forma parte del monitoreo geoespacial. [Responsabilidades de los seis módulos](../componentes-arquitectonicos.md)
 
 ## 3. Decisiones de enfoque
 
-| Decisión | Justificación | Estado |
-| :--- | :--- | :--- |
-| EDA con RabbitMQ | Desacopla productores y consumidores y permite procesar eventos de forma asíncrona. | Propuesta |
-| API REST | Permite consultas síncronas del WebGIS y operaciones administrativas. | Propuesta |
-| Clean Architecture | Mantiene las reglas de dominio independientes de frameworks y proveedores. | Propuesta |
-| Arquitectura hexagonal | Define puertos para eventos, persistencia, fuentes y notificaciones. | Propuesta |
-| Microservicios | Permite distribuir responsabilidades cuando el tamaño y las pruebas lo justifiquen. | Propuesta |
+| Decisión | Aplicación y justificación |
+| --- | --- |
+| EDA | Cada consumidor dispone de su propia suscripción en RabbitMQ. Persistencia y procesamiento pueden reaccionar al mismo foco de forma independiente. |
+| API REST | El WebGIS usa FastAPI para autenticar al usuario y consultar datos y administración. El panel reúne focos y FWI sin esperar una descarga satelital en cada visita. |
+| Clean Architecture y puertos | Las reglas de dominio y los casos de uso en Python se prueban independientemente de los adaptadores de proveedores, mensajería y persistencia. |
+| Distribución | La API y los tres consumidores comparten código Python. Se ejecutan como procesos separados en modo RabbitMQ. El modo local utiliza una cola en PostgreSQL. |
 
-No se declara una latencia, escalabilidad o tolerancia a fallos como resultado
-obtenido. Esos atributos requieren escenarios, instrumentación y pruebas.
-
-## 4. Flujo de eventos y consultas
-
-La vista modular completa se documenta en
-[estilo-arquitectonico.md](../estilo-arquitectonico.md). El flujo conceptual es:
+## 4. Flujo de adquisición y consulta
 
 ```mermaid
-flowchart LR
-    FIRMS["NASA FIRMS<br/>Sistema externo"] -->|HTTPS: observaciones| ING["Gestión de Datos Satelitales<br/>Productor"]
-    ING -->|ASÍNCRONO: PuntoCalorDetectado| MQ[("RabbitMQ")]
-    MQ -->|ASÍNCRONO| PROC["Gestión de Evaluación Experimental<br/>Consumidor"]
-    PROC -->|ASÍNCRONO: EvaluacionRiesgoCalculada / AlertaGenerada| MQ
-    MQ -->|ASÍNCRONO| ALERT["Gestión de Alertas<br/>Consumidor"]
-    MQ -->|Observaciones, evaluaciones y alertas| STORE["Gestión de Puntos de Calor<br/>Servicio de Persistencia"]
-    STORE -->|Persistencia mediante repositorio| DB[("PostgreSQL + PostGIS")]
-    WEB["Monitoreo Geoespacial<br/>WebGIS"] -->|SÍNCRONO: HTTPS/REST| API["API de Consulta"]
-    API -->|SÍNCRONO: consultas| DB
-    ADMIN["Administración del Sistema"] -->|SÍNCRONO: HTTPS/REST| ADMIN_API["API de Administración"]
-    ADMIN_API -->|SÍNCRONO: configuración y auditoría| DB
+flowchart TB
+    SERFOR["SERFOR · ArcGIS REST"] --> T["Ingesta de focos"]
+    FIRMS["NASA FIRMS · CSV"] --> T
+    T -->|Observaciones| B[Broker]
+    B -->|Focos| E[Evaluador]
+    E -->|Evaluaciones y avisos| B
+    B --> P[Persistencia]
+    P --> D[(PostgreSQL con PostGIS)]
+    S["SENAMHI · WFS"] --> V["Vigilancia · valida el FWI"]
+    V -->|Producto y estado de consulta| D
+    A[API REST] -->|Lee el estado disponible| D
+    W["WebGIS · MapLibre"] --> A
 ```
-
-El broker no escribe directamente en la base de datos. Un consumidor o
-servicio de persistencia utiliza un repositorio para guardar los eventos.
 
 ## 5. Estado de implementación
 
-El repositorio actual contiene un boilerplate Angular de marketplace y no
-contiene todavía la integración NASA FIRMS, los servicios Python/FastAPI,
-RabbitMQ ni PostgreSQL/PostGIS descritos en este enfoque.
+Las tres integraciones se encuentran en el backend de `06-implementacion`. SERFOR se consulta cada 15 minutos, NASA FIRMS cada 30 minutos cuando hay clave y SENAMHI cada hora. La vigilancia reintenta a los cinco minutos tras un fallo. Estas frecuencias describen las consultas del sistema. La fecha de observación o vigencia proviene de cada proveedor. [Vigilancia automática](../../06-implementacion/backend/app/infraestructura/vigilancia.py) · [Evidencias del Sprint 2](../../ESTADO-SPRINT-2.md)

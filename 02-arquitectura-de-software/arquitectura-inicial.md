@@ -1,127 +1,47 @@
-# Arquitectura Lógica Inicial del Sistema
+# Arquitectura lógica inicial del sistema
 
-## 1. Descripción de la Arquitectura Base
+## 1. Modelo en tres capas
 
-Como punto de partida para el desarrollo incremental del prototipo, se definió una **Arquitectura Lógica en Tres Capas**, cuyo objetivo es establecer una separación clara de responsabilidades básicas antes de incorporar la comunicación asíncrona distribuida.
+El Sprint 1 organizó la solución en presentación, lógica de negocio y acceso a datos. El Sprint 2 conservó esa separación al implementar el WebGIS, la API y los consumidores de eventos. Esta vista muestra dónde reside cada responsabilidad. La secuencia de ejecución se detalla en la [vista dinámica C4](../04-modelo-c4/Vista-Dinamica-Secuencia.md).
 
 ```mermaid
 flowchart TB
-    USR["Usuario de Monitoreo"]
-    ADM["Administrador"]
-    WEB["Cliente Web<br/>Navegador · React · Leaflet"]
-
-    USR --> WEB
-    ADM --> WEB
-
-    subgraph PRESENTACION["1. CAPA DE PRESENTACIÓN"]
-        direction LR
-        API["API REST<br/>FastAPI"]
-        M1P["Gestión de Datos<br/>Satelitales"]
-        M2P["Gestión de<br/>Puntos de Calor"]
-        M3P["Evaluación<br/>del Riesgo"]
-        M4P["Monitoreo<br/>Geoespacial"]
-        M5P["Gestión de<br/>Alertas"]
-        M6P["Administración<br/>del Sistema"]
+    subgraph Presentacion["1 · Presentación"]
+        Web["WebGIS · React y MapLibre GL JS"]
+        Api["Adaptador REST · FastAPI"]
+        Web -->|HTTP y JSON| Api
     end
-
-    subgraph NEGOCIO["2. CAPA DE LÓGICA DE NEGOCIO"]
-        direction LR
-        M1S["Ingesta, validación<br/>y normalización"]
-        M2S["Registro,<br/>deduplicación y consulta"]
-        M3S["Clasificación<br/>experimental"]
-        M4S["Mapas, filtros<br/>e historial"]
-        M5S["Generación y<br/>distribución"]
-        M6S["Usuarios, roles<br/>y auditoría"]
+    subgraph Negocio["2 · Aplicación y dominio"]
+        Focos["M1, M2, M3 y M5<br/>Ingesta, registro, evaluación y avisos"]
+        Mapa["M4 · Consultas del mapa"]
+        Admin["M6 · Usuarios y auditoría"]
     end
-
-    subgraph INFRAESTRUCTURA["3. CAPA DE DATOS E INFRAESTRUCTURA"]
-        direction LR
-        FIRMS["NASA FIRMS<br/>Fuente satelital"]
-        R1["Adaptador<br/>NASA FIRMS"]
-        R2["Repositorio<br/>Puntos de Calor"]
-        R3["Repositorio<br/>Evaluaciones"]
-        R4["Repositorio<br/>Monitoreo"]
-        R5["Repositorio<br/>Alertas"]
-        R6["Repositorio<br/>Administración"]
-        DB[("PostgreSQL + PostGIS<br/>monitoreo_db")]
-        CANALES["Canales de notificación<br/>Email · SMS · Webhook"]
+    subgraph Infra["3 · Integración e infraestructura"]
+        Vigilancia["Vigilancia automática<br/>SERFOR, NASA FIRMS y SENAMHI"]
+        Bus[("Broker de eventos")]
+        DB[("PostgreSQL con PostGIS")]
     end
-
-    WEB -->|"HTTPS / JSON"| API
-    API --> M1P
-    API --> M2P
-    API --> M3P
-    API --> M4P
-    API --> M5P
-    API --> M6P
-
-    M1P --> M1S --> R1
-    M2P --> M2S --> R2
-    M3P --> M3S --> R3
-    M4P --> M4S --> R4
-    M5P --> M5S --> R5
-    M6P --> M6S --> R6
-
-    FIRMS -->|"HTTPS / CSV / JSON"| R1
-    R2 --> DB
-    R3 --> DB
-    R4 --> DB
-    R5 --> DB
-    R6 --> DB
-    M5S -->|"Notificación configurada"| CANALES
-
-    classDef actor fill:#f8fafc,stroke:#475569,color:#0f172a,stroke-width:2px
-    classDef cliente fill:#eef2ff,stroke:#4f46e5,color:#312e81,stroke-width:2px
-    classDef presentacion fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
-    classDef negocio fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
-    classDef infraestructura fill:#fef3c7,stroke:#d97706,color:#92400e,stroke-width:2px
-    classDef externo fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:2px
-    classDef almacenamiento fill:#e2e8f0,stroke:#475569,color:#0f172a,stroke-width:2px
-
-    class USR,ADM actor
-    class WEB cliente
-    class API,M1P,M2P,M3P,M4P,M5P,M6P presentacion
-    class M1S,M2S,M3S,M4S,M5S,M6S negocio
-    class R1,R2,R3,R4,R5,R6 infraestructura
-    class FIRMS,CANALES externo
-    class DB almacenamiento
-
-    style PRESENTACION fill:#eff6ff,stroke:#2563eb,stroke-width:3px
-    style NEGOCIO fill:#f0fdf4,stroke:#16a34a,stroke-width:3px
-    style INFRAESTRUCTURA fill:#fffbeb,stroke:#d97706,stroke-width:3px
+    Api --> Mapa
+    Api --> Admin
+    Api -->|Inicia la vigilancia al arrancar| Vigilancia
+    Vigilancia -->|Incorpora focos| Focos
+    Focos <-->|Publica y consume eventos| Bus
+    Focos -->|Guarda registros| DB
+    Vigilancia -->|Guarda FWI y estado| DB
+    Mapa -->|Lee focos, avisos y FWI| DB
+    Admin --> DB
 ```
 
+## 2. Responsabilidades de las capas
 
----
+| Capa | Implementación |
+| --- | --- |
+| Presentación | React y MapLibre GL JS muestran focos para verificar y áreas de peligro meteorológico. El navegador consulta la API con filtros de fecha y fuente. |
+| Aplicación y dominio | La ingesta normaliza cada observación. El evaluador aplica la regla de SERFOR o NASA FIRMS y conserva el identificador del foco en los eventos derivados. La estrategia de niveles experimentales se ejercita con datos de prueba. |
+| Acceso a datos e integración | Los adaptadores mantienen los formatos de los proveedores fuera de los casos de uso. PostgreSQL/PostGIS almacena los registros georreferenciados y el estado de vigilancia. Redis puede acelerar las consultas de listados de focos. |
 
-## 2. Detalle de las Capas Iniciales
+## 3. Evolución hacia la arquitectura orientada a eventos
 
-### 2.1. Capa de Presentación (WebGIS)
-* **Tecnologías:** React.js, Leaflet, Tailwind CSS.
-* **Responsabilidad:** Renderizar mapas con marcadores térmicos, mapas de calor (*heatmaps*), filtros por fecha/región y panel de control de alertas activas para los analistas.
+La API inicia la vigilancia al arrancar. En modo distribuido, RabbitMQ entrega los focos a procesos independientes para que puedan procesarlos y guardarlos mientras el usuario consulta los datos ya disponibles. En modo local, una cola en PostgreSQL y un trabajador en el proceso de la API ejecutan los mismos manejadores.
 
-### 2.2. Capa de Lógica de Negocio
-* **Tecnologías previstas:** Python y FastAPI. No están presentes en el código actual.
-* **Responsabilidad:**
-  * Validar las coordenadas geográficas (latitud, longitud) y normalizar el formato de temperatura de brillo (Kelvin/Celsius).
-  * Evaluar si la anomalía térmica cae dentro del polígono del territorio peruano.
-  * Aplicar la matriz inicial de clasificación de riesgo (Bajo, Medio, Alto, Crítico).
-
-### 2.3. Capa de Acceso a Datos e Integración
-* **Tecnologías previstas:** PostgreSQL, PostGIS y un adaptador de persistencia. No están presentes en el código actual.
-* **Responsabilidad:**
-  * Conectarse a la API de NASA FIRMS para la ingesta periódica de registros.
-  * Almacenar datos vectoriales en tablas espaciales (`GEOMETRY(Point, 4326)`).
-  * Ejecutar consultas geométricas complejas (`ST_Contains`, `ST_Buffer`, `ST_DWithin`).
-
----
-
-## 3. Justificación de la Transición hacia la Arquitectura EDA
-
-Aunque la arquitectura en tres capas inicial permitió estructurar el prototipo de forma comprensible, presentó las siguientes **limitaciones técnicas** ante el escenario real de incendios forestales:
-
-1. **Acoplamiento Sincrónico:** Si la API de NASA FIRMS experimenta alta latencia o caídas, la interfaz de usuario se bloquea esperando la respuesta.
-2. **Cuello de Botella en Lectura/Escritura:** El procesamiento por lotes (*batch*) directo contra la base de datos ralentiza las consultas de mapas en tiempo real durante emergencias.
-3. **Falta de Escalabilidad Horizontal:** Imposibilidad de escalar únicamente el componente de alertas sin duplicar todo el servidor backend.
-
-Por ello, esta arquitectura inicial evoluciona hacia una **Arquitectura Orientada a Eventos (EDA)** con microservicios desacoplados.
+SENAMHI aporta un producto fechado. La vigilancia comprueba la vigencia del FWI en horario peruano y registra el resultado de la consulta directamente en PostgreSQL. La API reúne ambos recorridos para la lectura del mapa. [Vista de contenedores](../04-modelo-c4/Nivel2-DiagramadeContenedores.md)
