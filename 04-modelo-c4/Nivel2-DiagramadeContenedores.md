@@ -1,48 +1,52 @@
-# C2 — Diagrama de Contenedores
+# C2 — Contenedores
 
-En C4, un contenedor es una unidad de ejecución o almacenamiento relevante
-para la arquitectura; no equivale necesariamente a un contenedor Docker.
-Todos los elementos backend de esta vista son servicios propuestos.
+El WebGIS se ejecuta en el navegador. Una API FastAPI atiende las consultas, autentica a los usuarios y programa la vigilancia. En el modo distribuido, tres procesos Python consumen los eventos de RabbitMQ.
 
 ```mermaid
-flowchart LR
-    FIRMS["NASA FIRMS<br/>Sistema externo"]
-    WEB["WebGIS<br/>React + Leaflet<br/>Consulta y visualización"]
-    ING["Servicio de Ingesta<br/>Python + FastAPI<br/>Adapta y publica observaciones"]
-    PROC["Servicio de Procesamiento<br/>Python + FastAPI<br/>Valida y evalúa riesgo experimental"]
-    STORE["Servicio de Persistencia<br/>Consumidor de eventos<br/>Persiste observaciones y resultados"]
-    ALERT["Servicio de Alertas<br/>Consumidor de eventos<br/>Coordina notificaciones"]
-    API["API de Consulta<br/>FastAPI<br/>Expone consultas protegidas"]
-    ADMIN["API de Administración<br/>FastAPI<br/>Gestiona usuarios y configuración"]
-    MQ[("RabbitMQ<br/>Broker de eventos")]
-    DB[("PostgreSQL + PostGIS<br/>Persistencia geoespacial")]
-    EXT["Canales externos<br/>SMS / Email / Webhook"]
+flowchart TB
+    Focos["SERFOR y NASA FIRMS<br/>Fuentes de focos de calor"]
+    Meteo["SENAMHI<br/>Peligro meteorológico"]
+    Bases["NASA GIBS y OpenStreetMap<br/>Mapas base"]
+    subgraph Sistema["Incendios EDA Perú · modo RabbitMQ"]
+        Web["WebGIS · React y MapLibre GL JS"]
+        API["API y vigilancia automática · FastAPI"]
+        MQ[("RabbitMQ<br/>incendios.eventos")]
+        Proc["Procesamiento · Python"]
+        Persist["Persistencia · Python"]
+        Alertas["Alertas · Python"]
+        DB[("PostgreSQL con PostGIS")]
+        Cache[("Redis · caché opcional")]
+    end
 
-    ING -->|HTTPS: consulta observaciones| FIRMS
-    ING -->|AMQP: PuntoCalorDetectado| MQ
-    MQ -->|AMQP: observaciones| PROC
-    MQ -->|AMQP: observaciones, evaluaciones y alertas| STORE
-    PROC -->|AMQP: EvaluacionRiesgoCalculada / AlertaGenerada| MQ
-    MQ -->|AMQP: AlertaGenerada| ALERT
-    STORE -->|SQL/PostGIS: persistencia| DB
-    API -->|SQL/PostGIS: consultas| DB
-    WEB -->|HTTPS/REST: consultas| API
-    WEB -->|HTTPS/REST: administración| ADMIN
-    ADMIN -->|SQL: usuarios y configuración| DB
-    ALERT -->|API del proveedor: entrega solicitada| EXT
+    Web -->|REST · consultas y administración| API
+    Web -->|Descarga teselas| Bases
+    API -->|Consulta focos por HTTPS| Focos
+    API -->|Obtiene el índice por WFS| Meteo
+    API -->|AMQP · observaciones| MQ
+    API -->|SQL · consultas y escrituras| DB
+    API -->|Caché de listados de focos| Cache
+    MQ -->|Observaciones| Proc
+    Proc -->|Publica evaluaciones y avisos| MQ
+    Proc -->|Configuración de prueba| DB
+    MQ -->|Observaciones, evaluaciones y avisos| Persist
+    Persist -->|Guarda eventos| DB
+    MQ -->|Alertas generadas| Alertas
+    Alertas -->|Registra entregas simuladas| DB
 ```
 
-La relación entre RabbitMQ y PostgreSQL siempre pasa por el Servicio de
-Persistencia, que consume eventos y ejecuta el repositorio. La disponibilidad
-de estas tecnologías queda pendiente de implementación.
+La vigilancia consulta SERFOR cada 15 minutos, NASA FIRMS cada 30 minutos cuando hay una clave configurada y SENAMHI cada hora. Si una consulta falla, programa otro intento a los cinco minutos. La API guarda el estado de las consultas y el producto meteorológico en PostgreSQL. El panel recibe el producto mientras está vigente.
 
-## Relación con los módulos funcionales
+El modo local utiliza `BrokerLocal` con una cola en PostgreSQL y un `WorkerLocal` en el proceso de la API. El despliegue previsto para el Sprint 3 es Oracle Cloud Always Free.
 
-| Contenedor C4 | Módulo o módulos atendidos |
-| :--- | :--- |
-| Servicio de Ingesta | Gestión de Datos Satelitales |
-| Servicio de Procesamiento | Evaluación Experimental del Riesgo |
-| Servicio de Persistencia | Gestión de Puntos de Calor |
-| API de Consulta + WebGIS | Monitoreo Geoespacial |
-| Servicio de Alertas | Gestión de Alertas |
-| API de Administración | Administración del Sistema |
+## Relación con los seis módulos
+
+| Módulo | Contenedores que lo implementan |
+| --- | --- |
+| M1 · Gestión de datos satelitales | La vigilancia de FastAPI obtiene observaciones y las publica en el broker. |
+| M2 · Gestión de puntos de calor | El consumidor de persistencia registra los puntos en PostgreSQL/PostGIS. |
+| M3 · Evaluación experimental del riesgo | El consumidor de procesamiento aplica las reglas de la fuente y publica el resultado. |
+| M4 · Monitoreo geoespacial | WebGIS y FastAPI consultan focos, evaluaciones y peligro meteorológico. Redis acelera los listados de focos cuando está configurado. |
+| M5 · Gestión de alertas | Procesamiento genera los avisos, persistencia los guarda y WebGIS los presenta. El consumidor de alertas atiende el canal simulado. |
+| M6 · Administración del sistema | La API controla el acceso por rol, gestiona usuarios y configuración y registra la auditoría en PostgreSQL. |
+
+[Composición del backend](../06-implementacion/backend/app/infraestructura/composicion.py) · [Vigilancia automática](../06-implementacion/backend/app/infraestructura/vigilancia.py) · [Entrada de los consumidores](../06-implementacion/backend/app/worker.py)

@@ -1,29 +1,25 @@
-# C1 — Diagrama de Contexto del Sistema
+# C1 — Contexto del sistema
 
-Vista de contexto: solo muestra personas, el sistema de monitoreo y sistemas
-externos. RabbitMQ, bases de datos y clases pertenecen a niveles posteriores.
+Incendios EDA Perú ayuda al analista a localizar focos de calor que requieren verificación en campo y a consultar las zonas de peligro meteorológico para el día en Perú.
 
 ```mermaid
 flowchart LR
-    COEN["Analista COEN"]
-    SERFOR["Gestor SERFOR"]
-    INDECI["Analista INDECI"]
-    Brigada["Brigadista local"]
-    Admin["Administrador del sistema"]
-    Sistema["Sistema de monitoreo de puntos de calor y evaluación experimental de riesgo"]
-    FIRMS["NASA FIRMS"]
-    Datos["Responsable de datos"]
-    Canal["Servicios externos de notificación"]
+    Analista["Analista"]
+    Admin["Administrador"]
+    Sistema["Incendios EDA Perú<br/>Panel de vigilancia preventiva"]
+    SERFOR["SERFOR<br/>Focos de calor"]
+    FIRMS["NASA FIRMS<br/>Detecciones satelitales VIIRS"]
+    SENAMHI["SENAMHI<br/>Índice meteorológico de incendios (FWI)"]
+    Mapas["NASA GIBS y OpenStreetMap<br/>Cartografía base"]
 
-    COEN -->|Consulta monitoreo| Sistema
-    SERFOR -->|Consulta contexto territorial| Sistema
-    INDECI -->|Consulta y exporta información| Sistema
-    Sistema -->|Notificaciones experimentales| Brigada
-    Sistema -->|Solicita entrega| Canal
-    Datos -->|Consulta históricos| Sistema
-    Admin -->|Administra acceso y configuración| Sistema
-    FIRMS -->|Proporciona observaciones satelitales| Sistema
+    Analista -->|Consulta el mapa, revisa avisos y exporta focos| Sistema
+    Admin -->|Supervisa el panel y gestiona usuarios y configuración| Sistema
+    Sistema -->|Consulta focos en Perú| SERFOR
+    Sistema -->|Consulta detecciones en Perú| FIRMS
+    Sistema -->|Consulta la capa de peligro vigente| SENAMHI
+    Sistema -->|Solicita imágenes y teselas para el mapa| Mapas
 ```
 
-El sistema trabaja con observaciones satelitales y evaluaciones
-experimentales. No confirma incendios por sí mismo.
+El panel reúne dos tipos de evidencia. Un foco indica una anomalía térmica registrada por satélite. Las zonas de SENAMHI proceden del índice meteorológico de incendios y tienen fecha de vigencia. El analista puede consultar ambas capas en el mismo mapa.
+
+[Contenedores del sistema](Nivel2-DiagramadeContenedores.md) · [Interfaz del mapa](../06-implementacion/frontend/src/Mapa.jsx)

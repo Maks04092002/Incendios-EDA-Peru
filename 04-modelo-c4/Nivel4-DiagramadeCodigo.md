@@ -1,49 +1,55 @@
-# C4 — Nivel de Código
+# C4 — Código del evaluador de riesgo
 
-## Diseño propuesto: componente `ProcesarPuntoCalorUseCase`
-
-Este nivel representa clases e interfaces de un componente concreto. Los
-tipos son diseño propuesto: no existen todavía en el código real del
-repositorio.
+`EvaluadorRiesgoService` es el manejador del consumidor de procesamiento. Recibe la estrategia, el publicador y el acceso a la configuración al construir el sistema. En Python, estos tres contratos se declaran mediante `Protocol`.
 
 ```mermaid
 classDiagram
-    class ConsumidorEventos {
-        +recibir(evento)
-    }
-    class ProcesarPuntoCalorUseCase {
-        +ejecutar(evento)
-    }
-    class ValidadorPuntoCalor {
-        +validar(evento) ResultadoValidacion
-    }
     class EvaluadorRiesgoService {
-        +evaluarRiesgo(punto, contexto) NivelRiesgoExperimental
+        +ejecutar(evento)
+        -_registrar_revision(evento, version, advertencia, solicitar)
+    }
+    class Evento {
+        +str tipo
+        +str correlacion_id
+        +dict datos
+        +crear(tipo, correlacion, datos)
+        +desde_dict(raw)
     }
     class IEstrategiaEvaluacionRiesgo {
         <<interface>>
-        +evaluar(punto, contexto) NivelRiesgoExperimental
-    }
-    class IContextoTerritorial {
-        <<interface>>
-        +consultar(coordenada) ContextoTerritorial
+        +evaluar(punto, alertas_demo)
     }
     class IEventPublisher {
         <<interface>>
         +publicar(evento)
     }
-    class EstrategiaBasica {
-        +evaluar(punto, contexto) NivelRiesgoExperimental
+    class IConfiguracion {
+        <<interface>>
+        +configuracion()
+    }
+    class EstrategiaExperimental {
+        +evaluar(punto, alertas_demo)
+    }
+    class RabbitMQPublisher {
+        +publicar(evento)
+    }
+    class BrokerLocal {
+        +publicar(evento)
+    }
+    class PostgresRepository {
+        +configuracion()
     }
 
-    ConsumidorEventos --> ProcesarPuntoCalorUseCase
-    ProcesarPuntoCalorUseCase --> ValidadorPuntoCalor
-    ProcesarPuntoCalorUseCase --> EvaluadorRiesgoService
-    ProcesarPuntoCalorUseCase --> IContextoTerritorial
-    ProcesarPuntoCalorUseCase --> IEventPublisher
-    EvaluadorRiesgoService --> IEstrategiaEvaluacionRiesgo
-    IEstrategiaEvaluacionRiesgo <|.. EstrategiaBasica
+    EvaluadorRiesgoService ..> Evento : consume y crea
+    EvaluadorRiesgoService --> IEstrategiaEvaluacionRiesgo : evalúa datos de prueba
+    EvaluadorRiesgoService --> IEventPublisher : publica resultados
+    EvaluadorRiesgoService --> IConfiguracion : lee alertas_demo
+    IEstrategiaEvaluacionRiesgo <|.. EstrategiaExperimental
+    IEventPublisher <|.. RabbitMQPublisher
+    IEventPublisher <|.. BrokerLocal
+    IConfiguracion <|.. PostgresRepository
 ```
 
-Las reglas de `EstrategiaBasica` deben validarse experimentalmente. No se
-define aquí un umbral térmico como confirmación de incendio.
+Para SERFOR y NASA FIRMS, `ejecutar` llama a `_registrar_revision`. La evaluación conserva el identificador del punto como `correlacion_id`. Si procede un aviso, el evento de alerta conserva esa misma correlación y referencia la evaluación mediante `evaluacion_id`.
+
+[Evaluador](../06-implementacion/backend/app/aplicacion/casos_uso.py) · [Puertos de aplicación](../06-implementacion/backend/app/aplicacion/puertos.py) · [Estrategia de dominio](../06-implementacion/backend/app/dominio/estrategias.py) · [Modelo de eventos](../06-implementacion/backend/app/dominio/modelos.py)
