@@ -8,10 +8,15 @@ jest.unstable_mockModule('./Mapa.jsx', () => ({
 const { default: App } = await import('./App.jsx');
 
 const fecha = new Date().toISOString();
+const consultaSenamhi = '2026-12-04T08:16:44.000Z';
 const point = { id: 'p1', latitud: -13.1, longitud: -74.2, fecha, fuente: 'SERFOR', original: { distrito: 'Pichigua', departamento: 'Cusco', fecha_precision: 'dia' } };
 const alerta = { id: 'a1', punto_id: point.id, nivel: 'REVISAR', canal: 'PANEL', estado: 'PUBLICADA', fecha };
 const vigilancia = {
-  fuentes: { serfor: { estado: 'disponible', ultima_actualizacion: fecha }, peligro: { estado: 'disponible', ultima_actualizacion: fecha }, nasa: { estado: 'sin_configurar' } },
+  fuentes: {
+    serfor: { estado: 'disponible', ultima_actualizacion: fecha },
+    peligro: { estado: 'disponible', ultima_actualizacion: fecha, ultima_consulta: consultaSenamhi },
+    nasa: { estado: 'sin_configurar' },
+  },
   peligro: { fuente: 'SENAMHI', fecha, valido_hasta: new Date(Date.now() + 3600_000).toISOString(),
     limite_por_nivel: 12, zonas: [{ id: 'z1', nivel: 'extremo' }] },
 };
@@ -112,7 +117,11 @@ describe('monitoreo WebGIS', () => {
     fakeApi({ fuentes: { ...vigilancia, peligro: { ...vigilancia.peligro, valido_hasta: '2020-01-01T00:00:00Z' } } });
     render(<App />);
     await ingresar();
-    expect(await screen.findByText('El panel no tiene un producto vigente de SENAMHI.')).toBeInTheDocument();
+    expect(await screen.findByText('Esperando el boletín vigente de SENAMHI.')).toBeInTheDocument();
+    expect(screen.getByText('El panel no tiene un producto vigente de SENAMHI.')).toBeInTheDocument();
+    const ultimaConsulta = screen.getByText(/Última consulta/).querySelector('time');
+    expect(ultimaConsulta).toHaveAttribute('datetime', consultaSenamhi);
+    expect(ultimaConsulta).toHaveTextContent('03:16');
     await screen.findByText('Por verificar');
     expect(screen.queryByText('Extremo')).not.toBeInTheDocument();
   });

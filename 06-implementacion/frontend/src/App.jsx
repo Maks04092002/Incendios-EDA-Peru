@@ -95,7 +95,7 @@ export default function App(){
       </div>
     </div>
     {error && <p role="alert" className="error">{error}</p>}
-    <Fuentes fuentes={vigilancia?.fuentes}/>
+    <Fuentes fuentes={vigilancia?.fuentes} boletinVigente={Boolean(peligro)}/>
     <div className="espacio-monitoreo">
       <div className="cartografia">
         <Suspense fallback={<div className="mapa-panel mapa-carga" role="status">Preparando mapa…</div>}>

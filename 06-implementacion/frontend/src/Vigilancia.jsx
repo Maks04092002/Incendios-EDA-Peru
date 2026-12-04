@@ -20,22 +20,28 @@ export function Fecha({ valor, hora = true }) {
     : '—';
 }
 
-function EstadoFuente({ etiqueta, datos }) {
-  const { estado, ultima_actualizacion: actualizada } = datos ?? {};
+function EstadoFuente({ etiqueta, datos, esperandoBoletin, mostrarConsulta }) {
+  const { estado, ultima_actualizacion: actualizada, ultima_consulta: consulta } = datos ?? {};
+  const estadoVisible = esperandoBoletin && estado !== 'actualizando' ? 'En espera' : ESTADOS[estado] ?? 'Sin datos de estado';
   return <div className="fuente-vigilancia">
     <div><strong>{etiqueta}</strong><span className="fuente-estado" data-estado={estado}>
-      {ESTADOS[estado] ?? 'Sin datos de estado'}
+      {estadoVisible}
     </span></div>
     <span>{estado === 'sin_configurar' ? 'La clave se configura en el servidor.'
+      : esperandoBoletin ? 'Esperando el boletín vigente de SENAMHI.'
       : actualizada ? <>Última actualización <Fecha valor={actualizada}/></> : 'Sin actualización registrada'}</span>
+    {mostrarConsulta && <span>{consulta ? <>Última consulta <Fecha valor={consulta}/> (hora de Perú)</>
+      : 'Aún no se registra una consulta.'}</span>}
   </div>;
 }
 
-export function Fuentes({ fuentes }) {
+export function Fuentes({ fuentes, boletinVigente }) {
+  const senamhi = fuentes?.peligro;
+  const esperandoBoletin = !boletinVigente && ['pendiente', 'actualizando', 'error', 'disponible'].includes(senamhi?.estado);
   return <div className="fuentes-panel" role="group" aria-label="Estado de las fuentes">
     <EstadoFuente etiqueta="SERFOR · Focos de calor" datos={fuentes?.serfor}/>
     <EstadoFuente etiqueta="NASA FIRMS · Focos de calor" datos={fuentes?.nasa}/>
-    <EstadoFuente etiqueta="SENAMHI · Peligro meteorológico" datos={fuentes?.peligro}/>
+    <EstadoFuente etiqueta="SENAMHI · Peligro meteorológico" datos={senamhi} esperandoBoletin={esperandoBoletin} mostrarConsulta/>
   </div>;
 }
 
