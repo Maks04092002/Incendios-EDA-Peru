@@ -3,7 +3,8 @@ $archivo = Join-Path (Split-Path $PSScriptRoot -Parent) '.env.local'
 if (!(Test-Path $archivo)) { throw 'Ejecuta scripts/preparar.ps1 primero.' }
 $permitidas = @('DATABASE_URL','RABBITMQ_PASSWORD','REDIS_PASSWORD','JWT_SECRET','RABBITMQ_PORT','RABBITMQ_UI_PORT','REDIS_PORT','CACHE_TTL_SECONDS')
 foreach ($linea in Get-Content $archivo) {
-    if ($linea -match '^([A-Z_]+)=(.*)$' -and $permitidas -contains $Matches[1]) {
+    if ($linea -match '^([A-Z_]+)=(.*)$' -and
+        ($permitidas -contains $Matches[1] -or $Matches[1] -eq 'NASA_FIRMS_MAP_KEY')) {
         [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
     }
 }

@@ -36,6 +36,8 @@ El archivo `app/tests/test_firms_adapter.py` se ejecutó como parte de Pytest y 
 
 Solicita la clave en NASA FIRMS y guárdala como `NASA_FIRMS_MAP_KEY` en los secretos del backend. Reinicia la API y comprueba el estado en la sección de fuentes del panel. [Solicitud de clave FIRMS](https://firms.modaps.eosdis.nasa.gov/api/map_key/)
 
+Los scripts de infraestructura cargan esta variable opcional desde `07-infraestructura/.env.local`, que Git ignora.
+
 Para probar en una sesión local de PowerShell 7, introduce la clave mediante un prompt enmascarado y arranca el backend desde la misma terminal.
 
 ```powershell
