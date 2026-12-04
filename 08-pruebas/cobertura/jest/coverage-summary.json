@@ -1,6 +1,190 @@
-{"total": {"lines":{"total":127,"covered":104,"skipped":0,"pct":81.88},"statements":{"total":292,"covered":231,"skipped":0,"pct":79.1},"functions":{"total":62,"covered":44,"skipped":0,"pct":70.96},"branches":{"total":139,"covered":108,"skipped":0,"pct":77.69},"branchesTrue":{"total":0,"covered":0,"skipped":0,"pct":"Unknown"}}
-,"C:\\Incendios-EDA-Peru\\06-implementacion\\frontend\\src\\App.jsx": {"lines":{"total":44,"covered":43,"skipped":0,"pct":97.72},"functions":{"total":37,"covered":28,"skipped":0,"pct":75.67},"statements":{"total":174,"covered":150,"skipped":0,"pct":86.2},"branches":{"total":78,"covered":59,"skipped":0,"pct":75.64}}
-,"C:\\Incendios-EDA-Peru\\06-implementacion\\frontend\\src\\Mapa.jsx": {"lines":{"total":64,"covered":42,"skipped":0,"pct":65.62},"functions":{"total":19,"covered":10,"skipped":0,"pct":52.63},"statements":{"total":93,"covered":56,"skipped":0,"pct":60.21},"branches":{"total":28,"covered":18,"skipped":0,"pct":64.28}}
-,"C:\\Incendios-EDA-Peru\\06-implementacion\\frontend\\src\\api.js": {"lines":{"total":11,"covered":11,"skipped":0,"pct":100},"functions":{"total":2,"covered":2,"skipped":0,"pct":100},"statements":{"total":16,"covered":16,"skipped":0,"pct":100},"branches":{"total":11,"covered":11,"skipped":0,"pct":100}}
-,"C:\\Incendios-EDA-Peru\\06-implementacion\\frontend\\src\\map-data.js": {"lines":{"total":8,"covered":8,"skipped":0,"pct":100},"functions":{"total":4,"covered":4,"skipped":0,"pct":100},"statements":{"total":9,"covered":9,"skipped":0,"pct":100},"branches":{"total":22,"covered":20,"skipped":0,"pct":90.9}}
+{
+  "total": {
+    "lines": {
+      "total": 214,
+      "covered": 170,
+      "skipped": 0,
+      "pct": 79.43
+    },
+    "statements": {
+      "total": 370,
+      "covered": 280,
+      "skipped": 0,
+      "pct": 75.67
+    },
+    "functions": {
+      "total": 86,
+      "covered": 59,
+      "skipped": 0,
+      "pct": 68.6
+    },
+    "branches": {
+      "total": 251,
+      "covered": 182,
+      "skipped": 0,
+      "pct": 72.5
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": "Unknown"
+    }
+  },
+  "src/Acceso.jsx": {
+    "lines": {
+      "total": 4,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 75
+    },
+    "functions": {
+      "total": 3,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 66.66
+    },
+    "statements": {
+      "total": 4,
+      "covered": 3,
+      "skipped": 0,
+      "pct": 75
+    },
+    "branches": {
+      "total": 6,
+      "covered": 6,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "src/App.jsx": {
+    "lines": {
+      "total": 61,
+      "covered": 56,
+      "skipped": 0,
+      "pct": 91.8
+    },
+    "functions": {
+      "total": 36,
+      "covered": 25,
+      "skipped": 0,
+      "pct": 69.44
+    },
+    "statements": {
+      "total": 167,
+      "covered": 142,
+      "skipped": 0,
+      "pct": 85.02
+    },
+    "branches": {
+      "total": 74,
+      "covered": 52,
+      "skipped": 0,
+      "pct": 70.27
+    }
+  },
+  "src/Mapa.jsx": {
+    "lines": {
+      "total": 95,
+      "covered": 59,
+      "skipped": 0,
+      "pct": 62.1
+    },
+    "functions": {
+      "total": 27,
+      "covered": 14,
+      "skipped": 0,
+      "pct": 51.85
+    },
+    "statements": {
+      "total": 134,
+      "covered": 76,
+      "skipped": 0,
+      "pct": 56.71
+    },
+    "branches": {
+      "total": 71,
+      "covered": 41,
+      "skipped": 0,
+      "pct": 57.74
+    }
+  },
+  "src/Vigilancia.jsx": {
+    "lines": {
+      "total": 23,
+      "covered": 21,
+      "skipped": 0,
+      "pct": 91.3
+    },
+    "functions": {
+      "total": 13,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 84.61
+    },
+    "statements": {
+      "total": 26,
+      "covered": 22,
+      "skipped": 0,
+      "pct": 84.61
+    },
+    "branches": {
+      "total": 43,
+      "covered": 32,
+      "skipped": 0,
+      "pct": 74.41
+    }
+  },
+  "src/api.js": {
+    "lines": {
+      "total": 11,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "statements": {
+      "total": 16,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 11,
+      "covered": 11,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "src/map-data.js": {
+    "lines": {
+      "total": 20,
+      "covered": 20,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    },
+    "statements": {
+      "total": 23,
+      "covered": 21,
+      "skipped": 0,
+      "pct": 91.3
+    },
+    "branches": {
+      "total": 46,
+      "covered": 40,
+      "skipped": 0,
+      "pct": 86.95
+    }
+  }
 }

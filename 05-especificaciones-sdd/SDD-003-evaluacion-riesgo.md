@@ -1,6 +1,6 @@
 # SDD-003 — Evaluación Experimental del Riesgo
 
-**Sprint:** 2 · **Versión:** 0.1 · **Estado:** Propuesta / pendiente de implementación y validación  
+**Sprint:** 2 · **Versión:** 0.2 · **Estado:** Implementación local verificada\
 **Módulo:** M3 — Evaluación Experimental del Riesgo
 
 ## 1. Trazabilidad y alcance
@@ -55,25 +55,25 @@ Todos son comprobables y se encuentran pendientes de ejecución. Se expresan en 
 
 ## 6. Tareas técnicas
 
-- [ ] TT-003-01 — Definir contrato `IEstrategiaEvaluacionRiesgo` y `EvaluadorRiesgoService`.
-- [ ] TT-003-02 — Documentar reglas de ensayo y tabla de entradas/salidas sin inventar umbrales científicos.
+- [x] TT-003-01 — Definir contrato `IEstrategiaEvaluacionRiesgo` y `EvaluadorRiesgoService`.
+- [x] TT-003-02 — Documentar reglas de ensayo y tabla de entradas/salidas sin inventar umbrales científicos.
 - [ ] TT-003-03 — Implementar `IContextoTerritorial` y adaptador de lectura de capas de prueba.
-- [ ] TT-003-04 — Definir contratos de evaluación y alerta y política de publicación recuperable/idempotente.
-- [ ] TT-003-05 — Implementar consumidor con reintentos y pruebas de estrategias y límites.
+- [x] TT-003-04 — Definir contratos de evaluación y alerta y política de publicación recuperable/idempotente.
+- [x] TT-003-05 — Implementar consumidor con reintentos y pruebas de estrategias y límites.
 - [ ] TT-003-06 — Implementar y ejecutar pruebas vinculadas a cada criterio; registrar ruta de prueba, resultado, evidencia y commit.
-- [ ] TT-003-07 — Actualizar esta especificación para que refleje el alcance realmente implementado.
+- [x] TT-003-07 — Actualizar esta especificación para que refleje el alcance realmente implementado.
 
 ## 7. Plan de validación y evidencias
 
 Pruebas unitarias de reglas de ensayo y datos faltantes; pruebas de contrato y correlación. Evidencia: versión de reglas y resultados reproducibles.
 
-Jest es requerido por la guía; el mecanismo definitivo de pruebas y cobertura para el backend Python se mantiene pendiente de decisión (ver [índice](README.md)). No se asignan objetivos numéricos de calidad nuevos sin línea base. Cada criterio CA debe vincularse con una prueba o evidencia y su estado real.
+Jest cubre el WebGIS y los contratos REST. Pytest cubre las reglas de dominio y la integración Python. La [matriz de pruebas](../08-pruebas/MATRIZ-DE-PRUEBAS.md) conserva la evidencia y los criterios pendientes.
 
 | Elemento de evidencia | Estado actual |
 |---|---|
-| Código y commit | Pendiente |
-| Pruebas automatizadas y resultados | No ejecutadas |
-| Evidencias de calidad | No ejecutadas |
+| Código y commit | [Estrategia de riesgo](../06-implementacion/backend/app/dominio/estrategias.py) y [servicio de evaluación](../06-implementacion/backend/app/aplicacion/casos_uso.py). [Estado de la revisión](../ESTADO-SPRINT-2.md). |
+| Pruebas automatizadas y resultados | Versión de regla y alertas. El contexto meteorológico FWI se muestra como capa independiente. |
+| Evidencias de calidad | [Matriz de validación](../09-validacion-atributos-calidad/MATRIZ-VALIDACION.md). |
 
 ## 8. Referencias internas
 

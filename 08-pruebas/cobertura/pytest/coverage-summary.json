@@ -1,10 +1,16 @@
 {
-  "fecha": "2026-11-27",
+  "fecha": "2026-12-04",
   "herramienta": "coverage.py 7.17.5 con pytest-cov",
-  "resultado_pruebas": {"aprobadas": 37, "advertencias": 1, "fallidas": 0},
-  "sentencias_pct": 93.26,
-  "ramas_pct": 72.87,
-  "lineas_y_ramas_combinadas_pct": 89.0,
-  "exclusiones": ["app/tests/*"],
-  "nota": "El reporte HTML, XML y JSON completo se conservan como artefactos locales o de CI."
+  "resultado_pruebas": {
+    "aprobadas": 56,
+    "advertencias": 1,
+    "fallidas": 0
+  },
+  "sentencias_pct": 91.29,
+  "ramas_pct": 72.73,
+  "lineas_y_ramas_combinadas_pct": 87.04,
+  "exclusiones": [
+    "app/tests/*"
+  ],
+  "nota": "Integración con PostGIS y Redis. El reporte completo se conserva como artefacto local o de CI."
 }

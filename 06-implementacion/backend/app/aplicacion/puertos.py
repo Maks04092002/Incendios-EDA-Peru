@@ -1,11 +1,16 @@
 """Interfaces pequeñas; los casos de uso dependen de contratos, no de adaptadores."""
+from dataclasses import dataclass
 from typing import Protocol, Iterable
 from app.dominio.modelos import Evento
+
+@dataclass(frozen=True)
+class FilaRechazada:
+    motivo: str
 
 class IFuenteSatelital(Protocol):
     fuente: str
     producto: str
-    def obtener(self, dias: int) -> Iterable[dict]: ...
+    def obtener(self, dias: int) -> Iterable[dict | FilaRechazada]: ...
 
 class IEventPublisher(Protocol):
     def publicar(self, evento: Evento) -> None: ...

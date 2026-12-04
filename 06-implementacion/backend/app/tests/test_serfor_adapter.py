@@ -114,5 +114,28 @@ def test_serfor_informa_capa_desactualizada(monkeypatch):
 
 def test_serfor_rechaza_ubicacion_fuera_del_ambito_peruano(monkeypatch):
     responder(monkeypatch, ([foco(101, longitud=-67)], False))
-    with pytest.raises(ValueError, match='fuera del ámbito peruano'):
-        SerforAdapter(reloj=lambda: AHORA).obtener(2)
+    publicador = Publicador()
+    fuente = SerforAdapter(reloj=lambda: AHORA)
+    reporte = IngestaSatelitalUseCase(fuente, publicador).ejecutar(2)
+    assert reporte['publicados'] == 0
+    assert reporte['rechazados'] == 1
+    assert 'fuera del ámbito peruano' in reporte['errores'][0]['motivo']
+    assert not publicador.eventos
+
+
+def test_serfor_rechaza_fila_incompleta_y_publica_el_resto_del_lote(monkeypatch):
+    sin_provincia = foco(102)
+    del sin_provincia['properties']['NOMPRO']
+    llamadas = responder(monkeypatch, ([foco(101), sin_provincia], True), ([foco(103)], False))
+    publicador = Publicador()
+    fuente = SerforAdapter(reloj=lambda: AHORA)
+
+    reporte = IngestaSatelitalUseCase(fuente, publicador).ejecutar(2)
+
+    assert reporte['publicados'] == 2
+    assert reporte['rechazados'] == 1
+    assert reporte['errores'] == [
+        {'fila': 2, 'motivo': 'SERFOR publicó un foco sin jurisdicción peruana'}
+    ]
+    assert [evento.datos['original']['id_fuente'] for evento in publicador.eventos] == [101, 103]
+    assert [llamada['resultOffset'] for llamada in llamadas] == [['0'], ['2']]

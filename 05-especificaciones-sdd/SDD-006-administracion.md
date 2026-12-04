@@ -1,6 +1,6 @@
 # SDD-006 — Administración del Sistema
 
-**Sprint:** 2 · **Versión:** 0.1 · **Estado:** Propuesta / pendiente de implementación y validación  
+**Sprint:** 2 · **Versión:** 0.2 · **Estado:** Implementación local verificada\
 **Módulo:** M6 — Administración del Sistema
 
 ## 1. Trazabilidad y alcance
@@ -56,25 +56,25 @@ Todos son comprobables y se encuentran pendientes de ejecución. Se expresan en 
 
 ## 6. Tareas técnicas
 
-- [ ] TT-006-01 — Definir matriz de roles y permisos mínimos vinculados a HU04.
-- [ ] TT-006-02 — Implementar modelos, puertos y repositorios de usuarios, roles, configuración y auditoría.
-- [ ] TT-006-03 — Implementar autenticación JWT, hash de contraseña y validación de autorización.
-- [ ] TT-006-04 — Implementar endpoints protegidos, validación de entrada y auditoría sin secretos.
-- [ ] TT-006-05 — Probar rutas sensibles, tokens, permisos y errores; documentar variables de entorno.
+- [x] TT-006-01 — Definir matriz de roles y permisos mínimos vinculados a HU04.
+- [x] TT-006-02 — Implementar modelos, puertos y repositorios de usuarios, roles, configuración y auditoría.
+- [x] TT-006-03 — Implementar autenticación JWT, hash de contraseña y validación de autorización.
+- [x] TT-006-04 — Implementar endpoints protegidos, validación de entrada y auditoría sin secretos.
+- [x] TT-006-05 — Probar rutas sensibles, tokens, permisos y errores; documentar variables de entorno.
 - [ ] TT-006-06 — Implementar y ejecutar pruebas vinculadas a cada criterio; registrar ruta de prueba, resultado, evidencia y commit.
-- [ ] TT-006-07 — Actualizar esta especificación para que refleje el alcance realmente implementado.
+- [x] TT-006-07 — Actualizar esta especificación para que refleje el alcance realmente implementado.
 
 ## 7. Plan de validación y evidencias
 
 Jest para verificar reglas observables de autorización vía API y pruebas de dominio según lenguaje; evidencias de 401/403, auditoría y cobertura. No usar datos personales reales.
 
-Jest es requerido por la guía; el mecanismo definitivo de pruebas y cobertura para el backend Python se mantiene pendiente de decisión (ver [índice](README.md)). No se asignan objetivos numéricos de calidad nuevos sin línea base. Cada criterio CA debe vincularse con una prueba o evidencia y su estado real.
+Jest cubre el WebGIS y los contratos REST. Pytest cubre las reglas de dominio y la integración Python. La [matriz de pruebas](../08-pruebas/MATRIZ-DE-PRUEBAS.md) conserva la evidencia y los criterios pendientes.
 
 | Elemento de evidencia | Estado actual |
 |---|---|
-| Código y commit | Pendiente |
-| Pruebas automatizadas y resultados | No ejecutadas |
-| Evidencias de calidad | No ejecutadas |
+| Código y commit | [Autenticación JWT](../06-implementacion/backend/app/infraestructura/seguridad.py) y [rutas administrativas](../06-implementacion/backend/app/adaptadores/api.py). [Estado de la revisión](../ESTADO-SPRINT-2.md). |
+| Pruebas automatizadas y resultados | Acceso por rol, vencimiento del JWT, validación CORS y auditoría. |
+| Evidencias de calidad | [Matriz de validación](../09-validacion-atributos-calidad/MATRIZ-VALIDACION.md). |
 
 ## 8. Referencias internas
 

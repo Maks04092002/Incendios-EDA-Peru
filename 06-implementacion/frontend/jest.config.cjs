@@ -10,10 +10,8 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/test/jest.setup.js'],
   testMatch: ['<rootDir>/src/**/*.test.[jt]s?(x)'],
   collectCoverageFrom: [
-    'src/api.js',
-    'src/map-data.js',
-    'src/Mapa.jsx',
-    'src/App.jsx',
+    'src/**/*.{js,jsx}',
+    '!src/**/*.test.{js,jsx}',
     '!src/main.jsx'
   ],
   coverageDirectory: '<rootDir>/../../08-pruebas/cobertura/jest',

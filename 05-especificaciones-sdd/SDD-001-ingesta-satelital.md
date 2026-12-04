@@ -1,6 +1,6 @@
 # SDD-001 — Gestión de Datos Satelitales
 
-**Sprint:** 2 · **Versión:** 0.1 · **Estado:** Propuesta / pendiente de implementación y validación  
+**Sprint:** 2 · **Versión:** 0.2 · **Estado:** Implementación local verificada\
 **Módulo:** M1 — Gestión de Datos Satelitales
 
 ## 1. Trazabilidad y alcance
@@ -55,25 +55,25 @@ Todos son comprobables y se encuentran pendientes de ejecución. Se expresan en 
 
 ## 6. Tareas técnicas
 
-- [ ] TT-001-01 — Definir DTO, modelo y validador; especificar identidad y campos opcionales por producto.
-- [ ] TT-001-02 — Implementar puerto de fuente y `NASAFirmsAdapter`, con fixture reproducible.
-- [ ] TT-001-03 — Definir esquema versionado de `PuntoCalorDetectado` y puerto `IEventPublisher`.
-- [ ] TT-001-04 — Implementar productor RabbitMQ con confirmación de publicación, manejo de errores y configuración segura.
-- [ ] TT-001-05 — Implementar activación programada o solicitud protegida; documentar ejecución y logs.
+- [x] TT-001-01 — Definir DTO, modelo y validador; especificar identidad y campos opcionales por producto.
+- [x] TT-001-02 — Implementar puerto de fuente y `NASAFirmsAdapter`, con fixture reproducible.
+- [x] TT-001-03 — Definir esquema versionado de `PuntoCalorDetectado` y puerto `IEventPublisher`.
+- [x] TT-001-04 — Implementar productor RabbitMQ con confirmación de publicación, manejo de errores y configuración segura.
+- [x] TT-001-05 — Implementar activación programada o solicitud protegida; documentar ejecución y logs.
 - [ ] TT-001-06 — Implementar y ejecutar pruebas vinculadas a cada criterio; registrar ruta de prueba, resultado, evidencia y commit.
-- [ ] TT-001-07 — Actualizar esta especificación para que refleje el alcance realmente implementado.
+- [x] TT-001-07 — Actualizar esta especificación para que refleje el alcance realmente implementado.
 
 ## 7. Plan de validación y evidencias
 
 Pruebas de normalización, límites de coordenadas, contrato y fallo de publicación. Evidencias: fixtures, logs correlacionados y captura del broker.
 
-Jest es requerido por la guía; el mecanismo definitivo de pruebas y cobertura para el backend Python se mantiene pendiente de decisión (ver [índice](README.md)). No se asignan objetivos numéricos de calidad nuevos sin línea base. Cada criterio CA debe vincularse con una prueba o evidencia y su estado real.
+Jest cubre el WebGIS y los contratos REST. Pytest cubre las reglas de dominio y la integración Python. La [matriz de pruebas](../08-pruebas/MATRIZ-DE-PRUEBAS.md) conserva la evidencia y los criterios pendientes.
 
 | Elemento de evidencia | Estado actual |
 |---|---|
-| Código y commit | Pendiente |
-| Pruebas automatizadas y resultados | No ejecutadas |
-| Evidencias de calidad | No ejecutadas |
+| Código y commit | [Adaptadores de ingesta](../06-implementacion/backend/app/adaptadores/fuentes.py) y [vigilancia programada](../06-implementacion/backend/app/infraestructura/vigilancia.py). [Estado de la revisión](../ESTADO-SPRINT-2.md). |
+| Pruebas automatizadas y resultados | NASA FIRMS, rechazo por fila de SERFOR, publicación y reentrega. |
+| Evidencias de calidad | [Matriz de validación](../09-validacion-atributos-calidad/MATRIZ-VALIDACION.md). |
 
 ## 8. Referencias internas
 

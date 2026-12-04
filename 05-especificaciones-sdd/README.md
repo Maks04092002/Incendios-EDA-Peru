@@ -1,25 +1,25 @@
 # 05. Especificaciones SDD — Sprint 2
 
-> **Estado posterior:** estos documentos conservan la especificación inicial. Para el estado de implementación, pruebas ejecutadas y criterios pendientes, consulte la [matriz actual de pruebas](../08-pruebas/MATRIZ-DE-PRUEBAS.md) y el [estado del Sprint 2](../ESTADO-SPRINT-2.md).
+> **Revisión del 4/12/2026:** los seis SDD enlazan el código implementado y sus evidencias. Para consultar pruebas ejecutadas y criterios pendientes, abre la [matriz actual de pruebas](../08-pruebas/MATRIZ-DE-PRUEBAS.md) y el [estado del Sprint 2](../ESTADO-SPRINT-2.md).
 
 **Proyecto:** Diseño, implementación y despliegue de una arquitectura de software orientada a eventos para el monitoreo de puntos de calor satelitales y generación de alertas de riesgo de incendios forestales en el Perú.  
 **Curso:** Arquitectura de Software (IS-488) · UNSCH · 2026-II  
-**Versión:** 0.1 — especificación inicial, pendiente de implementación y validación.
+**Versión:** 0.2 — trazabilidad de la implementación local.
 
 ## 1. Propósito
 
-La actividad 3 de la guía ENTREGABLE-SPRINT-2.pdf exige especificaciones SDD de las funcionalidades implementadas, con criterios de aceptación y tareas técnicas. Esta carpeta prepara dichas especificaciones antes de programar y se actualizará con el alcance real, pruebas, evidencias y commits al terminar la implementación. La guía no fija una plantilla ni una cantidad de SDD; se propone una por módulo funcional para mantener continuidad con el Sprint 1.
+La actividad 3 de la guía ENTREGABLE-SPRINT-2.pdf exige especificaciones SDD de las funcionalidades implementadas, con criterios de aceptación y tareas técnicas. Esta carpeta conserva una especificación por módulo y vincula sus decisiones, pruebas y evidencias con el alcance implementado. La guía no fija una plantilla ni una cantidad de SDD; se propone una por módulo funcional para mantener continuidad con el Sprint 1.
 
 ## 2. Índice y trazabilidad
 
 | SDD | Módulo | Historias | Requisitos | Estado |
 |---|---|---|---|---|
-| [SDD-001](SDD-001-ingesta-satelital.md) | M1 — Gestión de Datos Satelitales | HU06 | RF01, RF02, RF03 | Propuesta |
-| [SDD-002](SDD-002-puntos-calor.md) | M2 — Gestión de Puntos de Calor | HU01, HU05, HU06 | RF06, RF10 (consulta y conservación compartidas con M4) | Propuesta |
-| [SDD-003](SDD-003-evaluacion-riesgo.md) | M3 — Evaluación Experimental del Riesgo | HU02, HU01, HU03 | RF04, RF05 (cuando existan capas integradas) | Propuesta |
-| [SDD-004](SDD-004-monitoreo.md) | M4 — Monitoreo Geoespacial | HU01, HU03, HU05 | RF05, RF07, RF10; depende de RF06 | Propuesta |
-| [SDD-005](SDD-005-alertas.md) | M5 — Gestión de Alertas | HU02 | RF08; depende de RF04 y RF06 | Propuesta |
-| [SDD-006](SDD-006-administracion.md) | M6 — Administración del Sistema | HU04 | RF09 | Propuesta |
+| [SDD-001](SDD-001-ingesta-satelital.md) | M1 — Gestión de Datos Satelitales | HU06 | RF01, RF02, RF03 | Implementación local |
+| [SDD-002](SDD-002-puntos-calor.md) | M2 — Gestión de Puntos de Calor | HU01, HU05, HU06 | RF06, RF10 (consulta y conservación compartidas con M4) | Implementación local |
+| [SDD-003](SDD-003-evaluacion-riesgo.md) | M3 — Evaluación Experimental del Riesgo | HU02, HU01, HU03 | RF04, RF05 (cuando existan capas integradas) | Implementación local |
+| [SDD-004](SDD-004-monitoreo.md) | M4 — Monitoreo Geoespacial | HU01, HU03, HU05 | RF05, RF07, RF10; depende de RF06 | Implementación local |
+| [SDD-005](SDD-005-alertas.md) | M5 — Gestión de Alertas | HU02 | RF08; depende de RF04 y RF06 | Implementación local |
+| [SDD-006](SDD-006-administracion.md) | M6 — Administración del Sistema | HU04 | RF09 | Implementación local |
 
 La matriz cubre RF01–RF10 y HU01–HU06 como alcance previsto. RF05 es condicional a las capas territoriales disponibles; RF10 comparte responsabilidades entre M2 (lectura) y M4 (interfaz y exportación). La cobertura documental no equivale a funcionalidad implementada.
 
@@ -53,7 +53,7 @@ flowchart LR
 - La estrategia de caché se decidirá y evaluará con las consultas reales (comparación con/sin caché, coherencia, TTL/invalidation y carga). Redis es una alternativa, no una decisión adoptada ni requisito textual de la guía.
 - Las pruebas de carga progresiva hasta 2 000 usuarios virtuales indicadas por la guía se ejecutarán en ambiente local o de pruebas autorizado; no contra NASA FIRMS ni canales reales. Respetar los escenarios de Sprint 1 y registrar límites, configuración y resultados; no se fijan latencias ni cobertura sin línea base.
 
-## 5. Decisiones abiertas antes de la implementación
+## 5. Decisiones de partida
 
 | Decisión | Situación | Acción |
 |---|---|---|
@@ -62,6 +62,8 @@ flowchart LR
 | Persistencia y eventos | El orden entre consumidores y registro de estado de alerta están pendientes. | Definir contratos y estrategia de entrega/recuperación coherentes antes de implementar. |
 | Caché | No hay estrategia definitiva ni mediciones. | Evaluar con datos de prueba y documentar decisión. |
 | Documentación anterior | Algunos documentos del Sprint 1 aún mencionan marketplace; el README actualizado indica boilerplate adaptado. | Corregir referencias residuales en un commit separado, sin alterar los documentos existentes en esta carpeta de entrega. |
+
+Las decisiones adoptadas para el incremento incluyen React con MapLibre, PostgreSQL/PostGIS, Redis, Jest para WebGIS y REST, y Pytest para el backend. [Evidencias vigentes](../ESTADO-SPRINT-2.md)
 
 ## 6. Definición de terminado por SDD
 

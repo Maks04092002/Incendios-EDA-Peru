@@ -1,7 +1,7 @@
 import logging
 from app.dominio.modelos import Evento, Observacion, DETECTADO, EVALUADO, ALERTA, identidad, AVISO, AVISO_TERMICO
 from app.dominio.estrategias import IEstrategiaEvaluacionRiesgo
-from .puertos import IFuenteSatelital, IEventPublisher, IPuntoCalorRepository, INotificador, IConfiguracion, IPuntoCalorConsulta
+from .puertos import FilaRechazada, IFuenteSatelital, IEventPublisher, IPuntoCalorRepository, INotificador, IConfiguracion, IPuntoCalorConsulta
 
 log = logging.getLogger(__name__)
 
@@ -12,6 +12,8 @@ class IngestaSatelitalUseCase:
         reporte = {'fuente': self.fuente.fuente, 'publicados': 0, 'rechazados': 0, 'fallos_publicacion': 0, 'errores': []}
         for n, fila in enumerate(self.fuente.obtener(dias), 1):
             try:
+                if isinstance(fila, FilaRechazada):
+                    raise ValueError(fila.motivo)
                 punto = Observacion.normalizar(fila, self.fuente.fuente, self.fuente.producto)
             except (ValueError, TypeError, KeyError, OverflowError) as exc:
                 reporte['rechazados'] += 1

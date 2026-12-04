@@ -4,6 +4,8 @@ import json
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+from app.aplicacion.puertos import FilaRechazada
+
 
 HORA_PERU = timezone(timedelta(hours=-5))
 
@@ -29,14 +31,22 @@ class SerforAdapter:
         for _ in range(self.max_paginas):
             contenido = self._leer_pagina(len(filas))
             elementos = contenido['features']
-            filas.extend(self._fila(item) for item in elementos)
+            for item in elementos:
+                try:
+                    filas.append(self._fila(item))
+                except (KeyError, TypeError, ValueError, OverflowError, OSError) as exc:
+                    filas.append(FilaRechazada(str(exc)))
             if not contenido.get('exceededTransferLimit'):
                 break
             if not elementos:
                 raise ValueError('SERFOR publicó una página incompleta')
         else:
             raise ValueError('SERFOR excedió el límite de páginas')
-        recientes = [fila for fila in filas if desde.isoformat() <= fila['acq_date'] <= hoy.isoformat()]
+        inicio, fin = desde.isoformat(), hoy.isoformat()
+        recientes = [
+            fila for fila in filas
+            if isinstance(fila, FilaRechazada) or inicio <= fila['acq_date'] <= fin
+        ]
         if filas and not recientes:
             raise ValueError('SERFOR no publicó registros dentro del periodo reciente')
         return recientes
@@ -68,14 +78,14 @@ class SerforAdapter:
             raise ValueError('Registro SERFOR inválido')
         atributos = item['properties']
         geometria = item['geometry']
-        if not geometria or geometria['type'] != 'Point':
+        if not isinstance(geometria, dict) or geometria.get('type') != 'Point':
             raise ValueError('SERFOR publicó un foco sin coordenadas')
         lon, lat = geometria['coordinates']
         if not (-82 <= lon <= -68 and -19 <= lat <= 1):
             raise ValueError('SERFOR publicó un foco fuera del ámbito peruano')
-        fecha = datetime.fromtimestamp(atributos['FECHA'] / 1000, HORA_PERU).date()
-        if not atributos.get('NOMDEP') or not atributos.get('NOMPRO'):
+        if not isinstance(atributos, dict) or not atributos.get('NOMDEP') or not atributos.get('NOMPRO'):
             raise ValueError('SERFOR publicó un foco sin jurisdicción peruana')
+        fecha = datetime.fromtimestamp(atributos['FECHA'] / 1000, HORA_PERU).date()
         return {
             'longitude': lon, 'latitude': lat,
             # FECHA indica el día peruano. HORA se conserva tal como la publica la capa.

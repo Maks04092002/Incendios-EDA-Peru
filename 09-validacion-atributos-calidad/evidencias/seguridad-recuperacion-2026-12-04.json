@@ -1,0 +1,21 @@
+{
+  "seguridad": {
+    "rutas_administrativas": 8,
+    "rechazos_anonimos_401": 8,
+    "rechazos_analista_403": 8,
+    "jwt_vencido_http": 401,
+    "cors_origen_permitido": 200,
+    "cors_origen_excluido": 400
+  },
+  "recuperacion": {
+    "alcance": "reinicio del consumidor de persistencia en un vhost aislado",
+    "primer_punto": 1,
+    "entregas_aceptadas_durante_pausa": 2,
+    "puntos_unicos_finales": 2,
+    "duplicados_persistidos": 0,
+    "cola_persistencia_final": 0,
+    "dlq": 0,
+    "segundos_desde_parada_confirmada_hasta_repositorio_y_cola_vacia": 1.016
+  },
+  "fecha": "2026-12-04"
+}

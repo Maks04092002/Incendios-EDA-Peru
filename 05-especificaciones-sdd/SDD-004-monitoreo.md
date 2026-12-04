@@ -1,6 +1,6 @@
 # SDD-004 — Monitoreo Geoespacial
 
-**Sprint:** 2 · **Versión:** 0.1 · **Estado:** Propuesta / pendiente de implementación y validación  
+**Sprint:** 2 · **Versión:** 0.2 · **Estado:** Implementación local verificada\
 **Módulo:** M4 — Monitoreo Geoespacial
 
 ## 1. Trazabilidad y alcance
@@ -56,25 +56,25 @@ Todos son comprobables y se encuentran pendientes de ejecución. Se expresan en 
 
 ## 6. Tareas técnicas
 
-- [ ] TT-004-01 — Implementar `ConsultarPuntosCalorUseCase` y puerto de lectura con filtros.
-- [ ] TT-004-02 — Implementar endpoints REST, esquemas de entrada/salida y OpenAPI.
-- [ ] TT-004-03 — Crear cliente WebGIS con React/Leaflet según Sprint 1, estados de carga, vacío y error.
-- [ ] TT-004-04 — Implementar exportación CSV de datos disponibles y validar permisos aplicables.
-- [ ] TT-004-05 — Definir prueba de índices y caché para consultas frecuentes; medir coherencia de resultados y vigencia de datos.
+- [x] TT-004-01 — Implementar `ConsultarPuntosCalorUseCase` y puerto de lectura con filtros.
+- [x] TT-004-02 — Implementar endpoints REST, esquemas de entrada/salida y OpenAPI.
+- [x] TT-004-03 — Crear cliente WebGIS con React/MapLibre según ADR-06-01, estados de carga, vacío y error.
+- [x] TT-004-04 — Implementar exportación CSV de datos disponibles y validar permisos aplicables.
+- [x] TT-004-05 — Definir prueba de índices y caché para consultas frecuentes; medir coherencia de resultados y vigencia de datos.
 - [ ] TT-004-06 — Implementar y ejecutar pruebas vinculadas a cada criterio; registrar ruta de prueba, resultado, evidencia y commit.
-- [ ] TT-004-07 — Actualizar esta especificación para que refleje el alcance realmente implementado.
+- [x] TT-004-07 — Actualizar esta especificación para que refleje el alcance realmente implementado.
 
 ## 7. Plan de validación y evidencias
 
 Pruebas REST y contrato, pruebas de filtros/exportación y tareas de usuario; evidencia del mapa, Swagger, resultados y tiempos.
 
-Jest es requerido por la guía; el mecanismo definitivo de pruebas y cobertura para el backend Python se mantiene pendiente de decisión (ver [índice](README.md)). No se asignan objetivos numéricos de calidad nuevos sin línea base. Cada criterio CA debe vincularse con una prueba o evidencia y su estado real.
+Jest cubre el WebGIS y los contratos REST. Pytest cubre las reglas de dominio y la integración Python. La [matriz de pruebas](../08-pruebas/MATRIZ-DE-PRUEBAS.md) conserva la evidencia y los criterios pendientes.
 
 | Elemento de evidencia | Estado actual |
 |---|---|
-| Código y commit | Pendiente |
-| Pruebas automatizadas y resultados | No ejecutadas |
-| Evidencias de calidad | No ejecutadas |
+| Código y commit | [WebGIS React/MapLibre](../06-implementacion/frontend/src/Mapa.jsx) y [ADR cartográfico](../06-implementacion/ADR-06-01-visualizacion.md). [Estado de la revisión](../ESTADO-SPRINT-2.md). |
+| Pruebas automatizadas y resultados | Mapa, filtros, exportación, estados de interfaz y API. La usabilidad con participantes queda pendiente. |
+| Evidencias de calidad | [Matriz de validación](../09-validacion-atributos-calidad/MATRIZ-VALIDACION.md). |
 
 ## 8. Referencias internas
 

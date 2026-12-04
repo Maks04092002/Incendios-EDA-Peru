@@ -20,9 +20,9 @@ Esta secuencia usa solo el entorno local y datos demo. No presentar las observac
 | 6 | Mostrar PostgreSQL/PostGIS | Registros, SRID 4326, índices y ejecución de `analisis.sql` en solo lectura |
 | 7 | Ejecutar/mostrar Redis | PING autenticado, una clave de consulta, TTL y resultados de `medir.py` |
 | 8 | Ejecutar `npm run test:coverage` | Pruebas Jest y porcentajes; las seis de integración requieren API y base de prueba aisladas |
-| 9 | Ejecutar Pytest con esquema de prueba | 55 pruebas aprobadas en la [revisión del 4/12](ESTADO-SPRINT-2.md) |
+| 9 | Ejecutar Pytest con esquema de prueba | 56 pruebas aprobadas en la [revisión del 4/12](ESTADO-SPRINT-2.md) |
 | 10 | Abrir GitHub Actions tras el push | Job CI, servicios aislados y artefactos |
-| 11 | Mostrar scripts k6 y matriz | Progresión hasta 2,000 VUs configurada y nivel ejecutado declarado |
+| 11 | Mostrar la [progresión k6](09-validacion-atributos-calidad/evidencias/k6-progresion-2026-12-04.md) | 1 y 10 VUs ejecutados. Los niveles hasta 2.000 VUs quedan configurados para un entorno con recursos suficientes. |
 | 12 | Cerrar con la matriz de calidad | Cumple, parcialmente cumplido y pendientes sin ocultarlos |
 
 ## Comandos breves

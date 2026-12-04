@@ -1,0 +1,17 @@
+{
+  "fecha": "2026-12-04",
+  "niveles": [
+    {
+      "consumidores": 1,
+      "pendientes_iniciales": 24,
+      "persistidos": 24,
+      "segundos": 1.501,
+      "persistencias_por_segundo": 15.99,
+      "pendientes_finales": 0,
+      "dlq": 0,
+      "ramPreviaMiB": 680
+    }
+  ],
+  "metodo": "Tres colas de persistencia aisladas con 24 observaciones sintéticas por ensayo. Medición desde liberar consumidores hasta persistir el lote.",
+  "limitacion": "Antes de repetir con dos consumidores se midieron 103 MiB de RAM libre. Se detuvo el ensayo."
+}

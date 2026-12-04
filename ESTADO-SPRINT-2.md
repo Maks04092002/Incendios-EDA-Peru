@@ -1,6 +1,6 @@
 # Estado del Sprint 2
 
-Cierre inicial del 27 de noviembre de 2026. Revisión local del 4 de diciembre de 2026 sobre `e90f6c8`.
+Cierre inicial del 27 de noviembre de 2026. Revisión y validación local del 4 de diciembre de 2026.
 
 | Requisito académico | Estado | Evidencia |
 |---|---|---|
@@ -9,11 +9,11 @@ Cierre inicial del 27 de noviembre de 2026. Revisión local del 4 de diciembre d
 | REST y OpenAPI | Cumple | [openapi.json](06-implementacion/openapi.json), Swagger local |
 | PostgreSQL/PostGIS y Redis | Cumple | [resultados 07](07-infraestructura/RESULTADOS-INFRAESTRUCTURA.md) |
 | Flujo EDA con RabbitMQ | Cumple | Tres consumidores verificados en un broker aislado durante la revisión. [Validación original](07-infraestructura/VALIDACION-RABBITMQ.md) |
-| Jest y reporte de cobertura | Validado en local | 25 pruebas aprobadas, incluidas 6 REST. Medición ampliada con `Acceso.jsx` y `Vigilancia.jsx` de 75.67% de sentencias, 72.50% de ramas y 79.43% de líneas. El comando predeterminado conserva la selección anterior de archivos. |
-| Pytest y cobertura backend | Validado en local | 55 pruebas aprobadas con PostGIS y Redis. Cobertura combinada del 87% con medición de ramas. |
+| Jest y reporte de cobertura | Validado en local | 25 pruebas aprobadas, incluidas 6 REST. La configuración predeterminada incluye `Acceso.jsx` y `Vigilancia.jsx`. Cobertura de 75.67% de sentencias, 72.50% de ramas y 79.43% de líneas. [Resumen](08-pruebas/cobertura/jest/coverage-summary.json) |
+| Pytest y cobertura backend | Validado en local | 56 pruebas aprobadas con PostGIS y Redis. Cobertura combinada del 87.04% con medición de ramas. [Resumen](08-pruebas/cobertura/pytest/coverage-summary.json) |
 | Postman y pruebas REST | Validado en local | 16 solicitudes y 16 aserciones aprobadas en Newman con datos demo y cuenta analista de prueba. [Colección](08-pruebas/postman/Incendios-EDA-Peru.postman_collection.json) |
-| CI en GitHub Actions | Configurado y validado en una revisión anterior | [Workflow](.github/workflows/ci.yml) y [ejecución exitosa](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/46066765358) sobre `f5bf6bf`. El código de esta revisión está en la rama local. |
-| Escenarios de carga k6 hasta 2,000 VUs | Configurados; smoke validado | Smoke de 10 segundos, 1 VU, 40 solicitudes, 78 comprobaciones aprobadas y 0 errores. p95 de puntos de calor de 91.83 ms. [Escenarios k6](09-validacion-atributos-calidad/k6/) |
+| CI en GitHub Actions | Configurado y validado en una revisión anterior | [Workflow](.github/workflows/ci.yml) y [ejecución exitosa](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/46066765358) sobre `f5bf6bf`. La configuración actual separa las pruebas de las consultas externas. |
+| Escenarios de carga k6 hasta 2,000 VUs | Configurados; carga validada hasta 10 VUs | La progresión completó 1 y 10 VUs. A 10 VUs se registraron 94 solicitudes, 0 errores y p95 global de 697.19 ms. Se detuvo antes de 50 al medir 374 MiB libres. [Evidencia de carga](09-validacion-atributos-calidad/evidencias/k6-progresion-2026-12-04.md) |
 | Atributos de calidad de Sprint 1 | Parcial | [matriz final](09-validacion-atributos-calidad/MATRIZ-VALIDACION.md) |
 
 ## Seis módulos conservados
@@ -36,13 +36,16 @@ Cierre inicial del 27 de noviembre de 2026. Revisión local del 4 de diciembre d
 - Jest incluyó la integración REST y el build Vite terminó correctamente. Newman aprobó los casos de consulta, exportación, entradas inválidas y acceso administrativo denegado al analista.
 - La primera verificación real de NASA FIRMS registró 64 focos en Perú y 37 avisos de revisión. SERFOR y FIRMS se consultan automáticamente. La capa del SENAMHI depende del boletín vigente del proveedor. [Vigilancia automática](06-implementacion/README.md#vigilancia-automática-del-perú)
 - El acceso y el panel se rediseñaron después del cierre inicial. El mapa permite distinguir las señales satelitales por verificar de las condiciones de peligro meteorológico.
+- SERFOR conserva las filas válidas de un lote cuando encuentra registros incompletos. La prueba de regresión cubre el motivo del rechazo y la paginación.
+- Ocho rutas administrativas devolvieron 401 sin sesión y 403 con rol analista. La API rechazó un JWT vencido y verificó orígenes CORS permitidos y excluidos. El consumidor de persistencia procesó la cola pendiente en 1.016 segundos tras un reinicio de prueba, sin duplicados ni mensajes fallidos. [Evidencia de seguridad y recuperación](09-validacion-atributos-calidad/evidencias/seguridad-recuperacion-2026-12-04.json)
+- Un consumidor de persistencia drenó un lote de 24 observaciones a 15.99 persistencias por segundo. La memoria bajó a 103 MiB libres antes de repetir con dos consumidores. [Resultado del lote](09-validacion-atributos-calidad/evidencias/escalabilidad-persistencia-2026-12-04.json)
 
 ## Pendientes verificables
 
-1. Registrar un CI de la revisión publicada y reproducir desde su configuración la cobertura de los componentes añadidos.
-2. Ejecutar la progresión de k6 según capacidad local y registrar CPU, memoria, colas y resultados por nivel.
-3. Comparar uno, dos y más consumidores bajo la misma carga antes de afirmar escalabilidad horizontal.
-4. Definir RTO/RPO y realizar pruebas de interrupción en un entorno aislado.
+1. Registrar una ejecución del CI de esta revisión al publicarla.
+2. Continuar la carga a partir de 50 VUs en un entorno con memoria suficiente. Los escalones hasta 2.000 VUs están configurados.
+3. Repetir el lote con dos y tres consumidores en un entorno con memoria suficiente y ejecutar el ensayo de 1.000 eventos del Sprint 1.
+4. Definir RTO/RPO y medir la caída y recuperación de la API completa. El ensayo local cubrió el reinicio de un consumidor de persistencia.
 5. Hacer un estudio de usabilidad con participantes e instrumento acordado.
 
 Los secretos se guardan en configuración privada. El sistema diferencia las alertas demo de los avisos de revisión en el panel.

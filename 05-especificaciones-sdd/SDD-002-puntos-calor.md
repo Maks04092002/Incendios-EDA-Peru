@@ -1,6 +1,6 @@
 # SDD-002 — Gestión de Puntos de Calor
 
-**Sprint:** 2 · **Versión:** 0.1 · **Estado:** Propuesta / pendiente de implementación y validación  
+**Sprint:** 2 · **Versión:** 0.2 · **Estado:** Implementación local verificada\
 **Módulo:** M2 — Gestión de Puntos de Calor
 
 ## 1. Trazabilidad y alcance
@@ -55,25 +55,25 @@ Todos son comprobables y se encuentran pendientes de ejecución. Se expresan en 
 
 ## 6. Tareas técnicas
 
-- [ ] TT-002-01 — Diseñar migraciones, llaves, restricciones únicas e índices espaciales y temporales.
-- [ ] TT-002-02 — Implementar `IPuntoCalorRepository` y adaptador PostGIS; separar escritura y consultas.
-- [ ] TT-002-03 — Configurar consumidor de persistencia y transacciones con idempotencia.
-- [ ] TT-002-04 — Definir mecanismo durable para orden distinto, reintentos y mensajes no recuperables.
-- [ ] TT-002-05 — Preparar datos de prueba y consultas paginadas; medir integridad y comportamiento SQL.
+- [x] TT-002-01 — Diseñar migraciones, llaves, restricciones únicas e índices espaciales y temporales.
+- [x] TT-002-02 — Implementar `IPuntoCalorRepository` y adaptador PostGIS; separar escritura y consultas.
+- [x] TT-002-03 — Configurar consumidor de persistencia y transacciones con idempotencia.
+- [x] TT-002-04 — Definir mecanismo durable para orden distinto, reintentos y mensajes no recuperables.
+- [x] TT-002-05 — Preparar datos de prueba y consultas paginadas; medir integridad y comportamiento SQL.
 - [ ] TT-002-06 — Implementar y ejecutar pruebas vinculadas a cada criterio; registrar ruta de prueba, resultado, evidencia y commit.
-- [ ] TT-002-07 — Actualizar esta especificación para que refleje el alcance realmente implementado.
+- [x] TT-002-07 — Actualizar esta especificación para que refleje el alcance realmente implementado.
 
 ## 7. Plan de validación y evidencias
 
 Pruebas de integración con base real de pruebas y broker; consultas SQL de unicidad, logs de ACK y evidencia de recuperación.
 
-Jest es requerido por la guía; el mecanismo definitivo de pruebas y cobertura para el backend Python se mantiene pendiente de decisión (ver [índice](README.md)). No se asignan objetivos numéricos de calidad nuevos sin línea base. Cada criterio CA debe vincularse con una prueba o evidencia y su estado real.
+Jest cubre el WebGIS y los contratos REST. Pytest cubre las reglas de dominio y la integración Python. La [matriz de pruebas](../08-pruebas/MATRIZ-DE-PRUEBAS.md) conserva la evidencia y los criterios pendientes.
 
 | Elemento de evidencia | Estado actual |
 |---|---|
-| Código y commit | Pendiente |
-| Pruebas automatizadas y resultados | No ejecutadas |
-| Evidencias de calidad | No ejecutadas |
+| Código y commit | [Repositorio PostGIS](../06-implementacion/backend/app/infraestructura/postgres_repo.py). [Estado de la revisión](../ESTADO-SPRINT-2.md). |
+| Pruebas automatizadas y resultados | Persistencia, deduplicación, filtros y correlación fuera de orden. |
+| Evidencias de calidad | [Matriz de validación](../09-validacion-atributos-calidad/MATRIZ-VALIDACION.md). |
 
 ## 8. Referencias internas
 
