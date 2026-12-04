@@ -1,0 +1,21 @@
+[Unit]
+Description=Incendios EDA Peru - API y vigilancia automatica
+After=network-online.target postgresql.service docker.service
+Wants=network-online.target
+Requires=postgresql.service docker.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/incendios-eda-peru/06-implementacion/backend
+EnvironmentFile=/etc/incendios-eda.env
+ExecStart=/opt/incendios-eda-peru/06-implementacion/backend/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

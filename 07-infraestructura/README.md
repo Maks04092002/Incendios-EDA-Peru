@@ -1,5 +1,7 @@
 # 07. Infraestructura — Sprint 2
 
+Para la preparación del despliegue público de Sprint 3 en Oracle Cloud Always Free, consultar la [guía para Ubuntu ARM64](oracle/README.md).
+
 ## Estado al 27 de noviembre de 2026
 
 La infraestructura fue validada en un equipo local. No corresponde a un despliegue de producción ni a un servicio de respuesta a emergencias.
