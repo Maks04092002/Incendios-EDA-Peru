@@ -23,7 +23,7 @@ export function Fecha({ valor, hora = true }) {
 function EstadoFuente({ etiqueta, datos }) {
   const { estado, ultima_actualizacion: actualizada } = datos ?? {};
   return <div className="fuente-vigilancia">
-    <div><strong>{etiqueta}</strong><span className={estado === 'disponible' ? 'disponible' : ''}>
+    <div><strong>{etiqueta}</strong><span className="fuente-estado" data-estado={estado}>
       {ESTADOS[estado] ?? 'Sin datos de estado'}
     </span></div>
     <span>{estado === 'sin_configurar' ? 'La clave se configura en el servidor.'
@@ -32,7 +32,7 @@ function EstadoFuente({ etiqueta, datos }) {
 }
 
 export function Fuentes({ fuentes }) {
-  return <div className="fuentes-panel" aria-label="Estado de las fuentes">
+  return <div className="fuentes-panel" role="group" aria-label="Estado de las fuentes">
     <EstadoFuente etiqueta="SERFOR · Focos de calor" datos={fuentes?.serfor}/>
     <EstadoFuente etiqueta="NASA FIRMS · Focos de calor" datos={fuentes?.nasa}/>
     <EstadoFuente etiqueta="SENAMHI · Peligro meteorológico" datos={fuentes?.peligro}/>

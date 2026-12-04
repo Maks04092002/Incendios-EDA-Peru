@@ -1,7 +1,9 @@
-import React,{useState,useEffect,useCallback,useRef} from 'react';
-import Mapa from './Mapa.jsx';
+import React,{lazy,Suspense,useState,useEffect,useCallback,useRef} from 'react';
+import Acceso from './Acceso.jsx';
 import {api,json} from './api.js';
 import { Avisos, Fecha, Fuentes, ResumenVigilancia, ayerEnPeru, lugar } from './Vigilancia.jsx';
+
+const Mapa=lazy(()=>import('./Mapa.jsx'));
 
 export default function App(){
   const [token,setToken]=useState(''),[rol,setRol]=useState(''),[usuario,setUsuario]=useState('admin'),[password,setPassword]=useState('');
@@ -11,6 +13,7 @@ export default function App(){
   const [vigilancia,setVigilancia]=useState(null);
   const [usuarios,setUsuarios]=useState([]),[auditoria,setAuditoria]=useState([]),[nuevo,setNuevo]=useState(''),[nuevaClave,setNuevaClave]=useState(''),[nuevoRol,setNuevoRol]=useState('analista');
   const [ultima,setUltima]=useState(null), [auto,setAuto]=useState(true);
+  const [verFocos,setVerFocos]=useState(true), [verPeligro,setVerPeligro]=useState(true);
   const secuencia=useRef(0), enCurso=useRef(false);
   const filtro=useCallback(()=>{
     const q=new URLSearchParams({fuente});
@@ -55,23 +58,12 @@ export default function App(){
   async function exportar(){try{const r=await api('/api/puntos-calor/exportar?'+filtro(),token);const u=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=u;a.download='puntos-calor.csv';a.click();URL.revokeObjectURL(u);}catch(e){fallo(e);}}
   async function crear(e){e.preventDefault();try{await json('/api/admin/usuarios',token,{method:'POST',body:JSON.stringify({usuario:nuevo,password:nuevaClave,rol:nuevoRol})});setNuevo('');setNuevaClave('');await actualizar();}catch(e){fallo(e);}}
   async function editar(u,rol,activo){try{await json('/api/admin/usuarios/'+encodeURIComponent(u.usuario),token,{method:'PATCH',body:JSON.stringify({rol,activo})});await actualizar();}catch(e){fallo(e);}}
-  if (!token) return (
-    <main className="login">
-      <span className="marca-simbolo" aria-hidden="true"/>
-      <h1>Incendios EDA Perú</h1>
-      <p>Monitoreo de focos satelitales y peligro meteorológico en el Perú.</p>
-      <form onSubmit={login}>
-        <label>Usuario<input autoComplete="username" value={usuario} onChange={e=>setUsuario(e.target.value)} required/></label>
-        <label>Contraseña<input autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>
-        <button disabled={busy}>Iniciar sesión</button>
-      </form>
-      {error && <p role="alert" className="error">{error}</p>}
-    </main>
-  );
+  if (!token) return <Acceso {...{usuario,password,setUsuario,setPassword,login,busy,error}}/>;
   const peligro=Date.parse(vigilancia?.peligro?.valido_hasta)>Date.now()?vigilancia.peligro:null;
   const desdeAvisos=Date.parse(ayerEnPeru()+'T00:00:00-05:00');
   const avisos=alertas.filter(aviso=>aviso.canal==='PANEL'&&Date.parse(aviso.fecha)>=desdeAvisos);
   return <>
+  <a className="saltar" href="#contenido">Saltar al panel</a>
   <header className="cabecera">
     <div className="cabecera-interior">
       <a className="marca-producto" href="#observaciones">
@@ -90,26 +82,44 @@ export default function App(){
       </div>
     </div>
   </header>
-  <main className="dashboard">
+  <main className="dashboard" id="contenido" tabIndex={-1}>
   <section id="observaciones" aria-labelledby="titulo-observaciones">
     <div className="encabezado-pagina">
       <div>
         <h1 id="titulo-observaciones">Vigilancia de incendios</h1>
-        <p>Focos satelitales y peligro meteorológico en el Perú.</p>
+        <p>Focos de calor y áreas de peligro meteorológico en Perú.</p>
       </div>
       <div className="acciones-encabezado">
-        <span className="hora-local">Hora de Perú · UTC−05</span>
-        <button className="sec" disabled={busy} onClick={actualizar}>Actualizar vista</button>
+        <span className="hora-local">Perú <span>UTC−05</span></span>
+        <button className="sec" disabled={busy} onClick={actualizar}><span aria-hidden="true" className="icono-actualizar">↻</span> Actualizar vista</button>
       </div>
     </div>
     {error && <p role="alert" className="error">{error}</p>}
     <Fuentes fuentes={vigilancia?.fuentes}/>
     <div className="espacio-monitoreo">
-      <Mapa puntos={puntos} evaluaciones={evaluaciones} zonas={peligro?.zonas ?? []}/>
-      <aside className="panel-consulta" id="filtros-consulta" aria-label="Consulta de observaciones" tabIndex={-1}>
-        <ResumenVigilancia peligro={peligro} estado={vigilancia?.fuentes?.peligro?.estado} totalAvisos={avisos.length}/>
+      <div className="cartografia">
+        <Suspense fallback={<div className="mapa-panel mapa-carga" role="status">Preparando mapa…</div>}>
+          <Mapa puntos={puntos} evaluaciones={evaluaciones} zonas={peligro?.zonas ?? []} verFocos={verFocos} verPeligro={verPeligro}/>
+        </Suspense>
+        <div className="lectura-mapa" aria-label="Cómo leer el mapa">
+          <div><span className="marca-foco" aria-hidden="true"/><div><strong>Foco de calor</strong><p>Anomalía satelital que requiere verificación en campo.</p></div></div>
+          <div><span className="marca-peligro" aria-hidden="true"/><div><strong>Peligro meteorológico</strong><p>Condiciones que favorecen la propagación del fuego.</p></div></div>
+        </div>
+      </div>
+      <aside className="panel-consulta" id="filtros-consulta" aria-label="Controles y avisos de vigilancia" tabIndex={-1}>
+        <div className="panel-capas">
+          <h2 id="titulo-capas">Capas del mapa</h2>
+          <div className="controles-capas" role="group" aria-labelledby="titulo-capas">
+            <button type="button" className="boton-capa" aria-pressed={verFocos} onClick={()=>setVerFocos(visible=>!visible)}>
+              <span className="marca-foco" aria-hidden="true"/> Focos de calor
+            </button>
+            <button type="button" className="boton-capa" aria-pressed={verPeligro} onClick={()=>setVerPeligro(visible=>!visible)}>
+              <span className="marca-peligro" aria-hidden="true"/> Peligro meteorológico
+            </button>
+          </div>
+        </div>
         <div className="panel-filtros">
-          <h2>Filtros de consulta</h2>
+          <h2>Filtrar focos de calor</h2>
           <div className="campos-consulta">
             <label>Desde<input type="date" value={desde} onChange={e=>{setOffset(0);setDesde(e.target.value);}}/></label>
             <label>Hasta<input type="date" value={hasta} onChange={e=>{setOffset(0);setHasta(e.target.value);}}/></label>
@@ -120,9 +130,9 @@ export default function App(){
             <p>{ultima ? <>Última lectura <Fecha valor={ultima}/></> : 'Sin consultas completadas'}</p>
           </div>
         </div>
+        <ResumenVigilancia peligro={peligro} estado={vigilancia?.fuentes?.peligro?.estado} totalAvisos={avisos.length}/>
       </aside>
     </div>
-    <p className="nota-alcance">Los focos satelitales requieren verificación. El índice meteorológico describe condiciones favorables para la propagación del fuego.</p>
   </section>
   <Avisos avisos={avisos} puntos={puntos} cargando={busy}/>
   <section className="panel-datos" id="registro" aria-labelledby="titulo-registro">
@@ -148,7 +158,7 @@ export default function App(){
       </div>
   </section>
   {rol==='admin'&&<section id="administracion"><h2>Administración</h2><form className="filtros" onSubmit={crear}><label>Nuevo usuario<input required value={nuevo} onChange={e=>setNuevo(e.target.value)}/></label><label>Contraseña de prueba<input type="password" minLength={12} required value={nuevaClave} onChange={e=>setNuevaClave(e.target.value)}/></label><label>Rol<select value={nuevoRol} onChange={e=>setNuevoRol(e.target.value)}><option>analista</option><option>admin</option></select></label><button>Crear usuario</button></form><div className="tabla"><table><thead><tr><th>Usuario</th><th>Rol</th><th>Activo</th><th>Operación</th></tr></thead><tbody>{usuarios.map(u=><tr key={u.usuario}><td>{u.usuario}</td><td>{u.rol}</td><td>{u.activo?'Sí':'No'}</td><td>{u.usuario!==usuario&&<><button className="sec" onClick={()=>editar(u,u.rol,!u.activo)}>{u.activo?'Desactivar':'Activar'}</button> <button className="sec" onClick={()=>editar(u,u.rol==='admin'?'analista':'admin',Boolean(u.activo))}>Cambiar rol</button></>}</td></tr>)}</tbody></table></div><h3>Auditoría reciente</h3><div className="tabla"><table><thead><tr><th>Actor</th><th>Acción</th><th>Objetivo</th><th>Fecha</th></tr></thead><tbody>{auditoria.map(a=><tr key={a.id}><td>{a.actor}</td><td>{a.accion}</td><td>{a.objetivo}</td><td>{a.fecha}</td></tr>)}</tbody></table></div></section>}
-  <footer>Incendios EDA Perú <span>Fuentes · SERFOR, NASA FIRMS e IDESEP–SENAMHI</span></footer>
+  <footer>Incendios EDA Perú <a href="#observaciones">Volver al mapa</a></footer>
   </main>
   </>;
 }

@@ -51,7 +51,7 @@ describe('monitoreo WebGIS', () => {
     expect(await screen.findByRole('heading', { name: 'Vigilancia de incendios' })).toBeInTheDocument();
     expect(await screen.findByText('Por verificar')).toBeInTheDocument();
     expect(screen.getByText('Extremo')).toBeInTheDocument();
-    expect(screen.getByTestId('mapa-mock')).toBeInTheDocument();
+    expect(await screen.findByTestId('mapa-mock')).toBeInTheDocument();
     expect(screen.getByText('Sin configurar')).toBeInTheDocument();
     expect(screen.getByText('NASA FIRMS · Focos de calor')).toBeInTheDocument();
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/vigilancia'), expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer token-test' }) })));
