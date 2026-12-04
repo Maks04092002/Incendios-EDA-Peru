@@ -4,6 +4,7 @@ import logging
 import os
 from threading import Event, Thread
 
+from app.adaptadores.fuentes import NASAFirmsAdapter
 from app.adaptadores.serfor import SerforAdapter
 from app.adaptadores.senamhi import SenamhiAdapter
 from app.aplicacion.casos_uso import IngestaSatelitalUseCase
@@ -20,14 +21,17 @@ class Vigilancia:
         self.reloj = reloj or (lambda: datetime.now(timezone.utc))
         self.detener = Event()
         ingesta = IngestaSatelitalUseCase(SerforAdapter(), sistema.broker)
+        nasa = NASAFirmsAdapter(os.getenv('NASA_FIRMS_MAP_KEY'))
+        ingesta_nasa = IngestaSatelitalUseCase(nasa, sistema.broker)
         peligro = SenamhiAdapter()
         self.fuentes = {
             'serfor': (timedelta(minutes=15), lambda: self._focos(ingesta)),
             'peligro': (timedelta(hours=1), peligro.obtener),
+            'nasa': (timedelta(minutes=30), (lambda: self._focos(ingesta_nasa)) if nasa.clave else None),
         }
         self.hilos = [
             Thread(target=self._ciclo, args=(fuente,), name=f'vigilancia-{fuente}', daemon=True)
-            for fuente in self.fuentes
+            for fuente, (_, consultar) in self.fuentes.items() if consultar is not None
         ] if self.habilitada else []
 
     def iniciar(self):
@@ -56,6 +60,8 @@ class Vigilancia:
 
     def consultar_si_corresponde(self, fuente):
         intervalo, consultar = self.fuentes[fuente]
+        if consultar is None:
+            return
         with self.repo.bloqueo_vigilancia(fuente) as adquirido:
             if not adquirido or self.detener.is_set():
                 return
@@ -78,9 +84,11 @@ class Vigilancia:
         ahora = self.reloj()
         filas = self.repo.fuentes_vigilancia() if self.habilitada else {}
         fuentes = {}
-        for fuente in self.fuentes:
+        for fuente, (_, consultar) in self.fuentes.items():
             fila = filas.get(fuente, {})
             estado = fila.get('estado', 'pendiente' if self.habilitada else 'deshabilitada')
+            if self.habilitada and consultar is None:
+                estado = 'sin_configurar'
             proxima = fila.get('proxima_consulta')
             if estado == 'actualizando' and proxima <= ahora:
                 estado = 'error'

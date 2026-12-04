@@ -182,7 +182,7 @@ export default function Mapa({ puntos, evaluaciones, zonas, verFocos = true, ver
       {Object.values(NIVELES_PELIGRO).map(({ nombre, color }) => <span key={nombre}><i aria-hidden="true" style={{ background: color, borderRadius: 2 }}/>{nombre}</span>)}
     </div>}
     {verFocos && (modo === 'puntos' ? <div className="leyenda" aria-label="Leyenda de puntos de calor">
-      <span><i aria-hidden="true" style={{ background: COLORES.OBSERVADO }}/>Punto de calor SERFOR</span>
+      <span><i aria-hidden="true" style={{ background: COLORES.OBSERVADO }}/>Foco satelital</span>
       {Object.entries(COLORES).filter(([nivel]) => nivel !== 'OBSERVADO' && contar(nivel) > 0).map(([nivel, color]) => <span key={nivel}><i aria-hidden="true" style={{ background: color }}/>{nivel[0] + nivel.slice(1).toLowerCase().replaceAll('_', ' ')} <b>{contar(nivel)}</b></span>)}
       <span><i aria-hidden="true" style={{ background: COLOR_GRUPO }}/>Grupo (selecciona para ampliar)</span>
     </div> : <div className="leyenda"><span className="escala-calor" aria-hidden="true"><i/><i/><i/><i/></span> De menor a mayor densidad de puntos de calor visibles.</div>)}

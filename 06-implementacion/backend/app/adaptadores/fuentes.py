@@ -1,10 +1,33 @@
 import csv
 import io
+import json
+import math
 import time
+from functools import lru_cache
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 from urllib.parse import quote
+
+from shapely.geometry import Point, shape
+from shapely.prepared import prep
+
+
+@lru_cache(maxsize=1)
+def _limite_peru():
+    ruta = Path(__file__).resolve().parents[1] / 'fixtures' / 'limite_peru.geojson'
+    datos = json.loads(ruta.read_text(encoding='utf-8'))
+    geometria = datos['geometry'] if datos['type'] == 'Feature' else datos
+    return prep(shape(geometria))
+
+
+def _dentro_del_peru(fila, limite):
+    try:
+        lat, lon = float(fila['latitude']), float(fila['longitude'])
+    except (TypeError, ValueError):
+        return False
+    return math.isfinite(lat) and math.isfinite(lon) and limite.covers(Point(lon, lat))
+
 
 class FixtureSatelitalAdapter:
     fuente = 'FIXTURE_DEMO'
@@ -16,17 +39,21 @@ class FixtureSatelitalAdapter:
 class NASAFirmsAdapter:
     fuente = 'NASA_FIRMS'
     producto = 'VIIRS_NOAA20_NRT'
+    extension = '-82,-19,-68,1'
     intentos_maximos = 3
     max_bytes = 10_000_000
 
-    def __init__(self, clave): self.clave = clave
+    def __init__(self, clave):
+        self.clave = (clave or '').strip()
 
     def obtener(self, dias):
         if not self.clave:
             raise RuntimeError('NASA_FIRMS_MAP_KEY no configurada')
         if not 1 <= dias <= 5:
             raise ValueError('Intervalo no permitido')
-        url = f'https://firms.modaps.eosdis.nasa.gov/api/country/csv/{quote(self.clave, safe="")}/{self.producto}/PER/{dias}'
+        limite = _limite_peru()
+        url = (f'https://firms.modaps.eosdis.nasa.gov/api/area/csv/{quote(self.clave, safe="")}/'
+               f'{self.producto}/{self.extension}/{dias}')
         for intento in range(self.intentos_maximos):
             try:
                 with urlopen(url, timeout=25) as respuesta:
@@ -37,7 +64,7 @@ class NASAFirmsAdapter:
                 requeridos = {'latitude', 'longitude', 'acq_date', 'acq_time'}
                 if not requeridos.issubset(reader.fieldnames or []):
                     raise ValueError('CSV no reconocido')
-                return list(reader)
+                return [fila for fila in reader if _dentro_del_peru(fila, limite)]
             except HTTPError as exc:
                 transitorio = exc.code == 429 or 500 <= exc.code < 600
                 if transitorio and intento < self.intentos_maximos - 1:

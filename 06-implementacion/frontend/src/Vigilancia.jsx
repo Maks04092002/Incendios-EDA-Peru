@@ -2,7 +2,7 @@ import React from 'react';
 
 const ESTADOS = {
   pendiente: 'En espera', actualizando: 'Consultando', disponible: 'Disponible',
-  error: 'Sin actualización', deshabilitada: 'Desactivada',
+  error: 'Sin actualización', deshabilitada: 'Desactivada', sin_configurar: 'Sin configurar',
 };
 const NIVELES = { extremo: 'Extremo', muy_alto: 'Muy alto', alto: 'Alto' };
 const opcionesFecha = { timeZone: 'America/Lima', day: '2-digit', month: 'short', year: 'numeric' };
@@ -26,13 +26,15 @@ function EstadoFuente({ etiqueta, datos }) {
     <div><strong>{etiqueta}</strong><span className={estado === 'disponible' ? 'disponible' : ''}>
       {ESTADOS[estado] ?? 'Sin datos de estado'}
     </span></div>
-    <span>{actualizada ? <>Última actualización <Fecha valor={actualizada}/></> : 'Sin actualización registrada'}</span>
+    <span>{estado === 'sin_configurar' ? 'La clave se configura en el servidor.'
+      : actualizada ? <>Última actualización <Fecha valor={actualizada}/></> : 'Sin actualización registrada'}</span>
   </div>;
 }
 
 export function Fuentes({ fuentes }) {
   return <div className="fuentes-panel" aria-label="Estado de las fuentes">
     <EstadoFuente etiqueta="SERFOR · Focos de calor" datos={fuentes?.serfor}/>
+    <EstadoFuente etiqueta="NASA FIRMS · Focos de calor" datos={fuentes?.nasa}/>
     <EstadoFuente etiqueta="SENAMHI · Peligro meteorológico" datos={fuentes?.peligro}/>
   </div>;
 }
@@ -53,7 +55,7 @@ export function ResumenVigilancia({ peligro, estado, totalAvisos }) {
       : 'El panel no tiene un producto vigente de SENAMHI.'}</p>}
     <div className="resumen-focos">
       <h2>Focos para verificar</h2>
-      <p className="nota">Últimos dos días · SERFOR</p>
+      <p className="nota">Avisos de los últimos dos días</p>
       <p className="total-focos">{totalAvisos === 100 ? '100+' : totalAvisos}</p>
       <a href="#alertas">Consultar avisos de revisión</a>
     </div>
@@ -75,10 +77,10 @@ export function Avisos({ avisos, puntos, cargando }) {
   const porId = new Map(puntos.map(punto => [punto.id, punto]));
   return <section id="alertas" aria-labelledby="titulo-alertas">
     <h2 id="titulo-alertas">Avisos de revisión</h2>
-    <p className="nota">Focos recientes detectados por satélite y publicados por SERFOR.</p>
+    <p className="nota">Observaciones de SERFOR y NASA FIRMS. Las fuentes pueden publicar un mismo foco.</p>
     {avisos.length ? <ul className="lista-avisos">{avisos.slice(0, 8).map(aviso => <li key={aviso.id}>
       <div><strong>{lugar(porId.get(aviso.punto_id)) || coordenadas(aviso)}</strong>
-        <p className="nota"><Fecha valor={aviso.fecha} hora={false}/> · Foco de calor</p></div>
+        <p className="nota"><Fecha valor={aviso.fecha} hora={aviso.fuente === 'NASA_FIRMS'}/> · {aviso.fuente === 'NASA_FIRMS' ? 'NASA FIRMS' : 'SERFOR'}</p></div>
       <span className="prioridad">Por verificar</span>
     </li>)}</ul> : <p className="estado-vacio">{cargando ? 'Consultando avisos…' : 'No hay avisos recientes para mostrar.'}</p>}
     {avisos.length > 8 && <p className="nota">Se muestran los 8 avisos más recientes. <a href="#registro">Ver el registro de focos.</a></p>}

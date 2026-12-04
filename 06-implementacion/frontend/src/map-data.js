@@ -16,7 +16,8 @@ export function geojson(puntos = [], evaluaciones = []) {
   return { type: 'FeatureCollection', features: puntos
     .filter(p => Number.isFinite(p.latitud) && Number.isFinite(p.longitud) && Math.abs(p.latitud) <= 90 && Math.abs(p.longitud) <= 180)
     .map(p => {
-      const nivel = p.fuente === 'SERFOR' ? 'OBSERVADO' : porId.has(p.id) ? (porId.get(p.id) ?? 'NO_EVALUADO') : 'PENDIENTE';
+      const observado = p.fuente === 'SERFOR' || p.fuente === 'NASA_FIRMS';
+      const nivel = observado ? 'OBSERVADO' : porId.has(p.id) ? (porId.get(p.id) ?? 'NO_EVALUADO') : 'PENDIENTE';
       return { type: 'Feature', geometry: { type: 'Point', coordinates: [p.longitud, p.latitud] },
         properties: { id: p.id, nivel, color: COLORES[nivel] || COLORES.PENDIENTE, fuente: p.fuente || '—',
           fecha: p.fecha || '—', dia: p.original?.fecha_precision === 'dia',

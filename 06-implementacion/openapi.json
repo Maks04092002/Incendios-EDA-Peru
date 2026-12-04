@@ -1041,6 +1041,17 @@
               }
             ],
             "title": "Fecha Notificacion"
+          },
+          "fuente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuente"
           }
         },
         "type": "object",
@@ -1128,7 +1139,8 @@
               "actualizando",
               "disponible",
               "error",
-              "deshabilitada"
+              "deshabilitada",
+              "sin_configurar"
             ],
             "title": "Estado"
           },

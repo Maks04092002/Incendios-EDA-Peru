@@ -40,9 +40,21 @@ def test_firms_parsea_csv_y_limita_consulta_al_peru(monkeypatch):
     monkeypatch.setattr(fuentes, 'urlopen', fake)
     filas = NASAFirmsAdapter('clave/de/prueba').obtener(2)
     assert filas[0]['latitude'] == '-13.1'
-    assert 'VIIRS_NOAA20_NRT/PER/2' in llamadas[0][0]
+    assert '/api/area/csv/' in llamadas[0][0]
+    assert 'VIIRS_NOAA20_NRT/-82,-19,-68,1/2' in llamadas[0][0]
     assert llamadas[0][1] == 25
     assert 'clave%2Fde%2Fprueba' in llamadas[0][0]
+
+def test_firms_descarta_focos_de_vecinos_y_mar_en_la_misma_extension(monkeypatch):
+    csv = CSV_VALIDO + (
+        b'-2.90,-79.00,2026-11-27,0315,h,1\n'
+        b'-16.50,-68.15,2026-11-27,0315,h,1\n'
+        b'-11.00,-81.00,2026-11-27,0315,h,1\n'
+        b'nan,-74.20,2026-11-27,0315,h,1\n'
+    )
+    monkeypatch.setattr(fuentes, 'urlopen', lambda *_args, **_kwargs: Respuesta(csv))
+    filas = NASAFirmsAdapter('clave').obtener(1)
+    assert [(fila['latitude'], fila['longitude']) for fila in filas] == [('-13.1', '-74.2')]
 
 
 def test_firms_reintenta_errores_transitorios(monkeypatch):

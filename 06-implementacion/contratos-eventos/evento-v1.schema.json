@@ -133,21 +133,37 @@
               "contexto",
               "advertencia"
             ],
-            "if": {
-              "properties": { "version_regla": { "const": "serfor-revision-1" } }
-            },
-            "then": {
-              "properties": {
-                "estado": { "const": "NO_EVALUADO" },
-                "nivel": { "type": "null" },
-                "solicitar_alerta": { "const": true },
-                "contexto": {
-                  "type": "object",
-                  "required": ["fuente"],
-                  "properties": { "fuente": { "const": "SERFOR" } }
+            "allOf": [
+              {
+                "if": { "properties": { "version_regla": { "const": "serfor-revision-1" } } },
+                "then": {
+                  "properties": {
+                    "estado": { "const": "NO_EVALUADO" },
+                    "nivel": { "type": "null" },
+                    "solicitar_alerta": { "const": true },
+                    "contexto": {
+                      "type": "object",
+                      "required": ["fuente"],
+                      "properties": { "fuente": { "const": "SERFOR" } }
+                    }
+                  }
+                }
+              },
+              {
+                "if": { "properties": { "version_regla": { "const": "firms-revision-1" } } },
+                "then": {
+                  "properties": {
+                    "estado": { "const": "NO_EVALUADO" },
+                    "nivel": { "type": "null" },
+                    "contexto": {
+                      "type": "object",
+                      "required": ["fuente"],
+                      "properties": { "fuente": { "const": "NASA_FIRMS" } }
+                    }
+                  }
                 }
               }
-            }
+            ]
           }
         }
       }
@@ -185,7 +201,7 @@
                   "nivel": { "const": "REVISAR" },
                   "estado": { "const": "PUBLICADA" },
                   "canal": { "const": "PANEL" },
-                  "fuente": { "const": "SERFOR" }
+                  "fuente": { "enum": ["SERFOR", "NASA_FIRMS"] }
                 }
               }
             ]

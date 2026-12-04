@@ -11,7 +11,7 @@ const fecha = new Date().toISOString();
 const point = { id: 'p1', latitud: -13.1, longitud: -74.2, fecha, fuente: 'SERFOR', original: { distrito: 'Pichigua', departamento: 'Cusco', fecha_precision: 'dia' } };
 const alerta = { id: 'a1', punto_id: point.id, nivel: 'REVISAR', canal: 'PANEL', estado: 'PUBLICADA', fecha };
 const vigilancia = {
-  fuentes: { serfor: { estado: 'disponible', ultima_actualizacion: fecha }, peligro: { estado: 'disponible', ultima_actualizacion: fecha } },
+  fuentes: { serfor: { estado: 'disponible', ultima_actualizacion: fecha }, peligro: { estado: 'disponible', ultima_actualizacion: fecha }, nasa: { estado: 'sin_configurar' } },
   peligro: { fuente: 'SENAMHI', fecha, valido_hasta: new Date(Date.now() + 3600_000).toISOString(),
     limite_por_nivel: 12, zonas: [{ id: 'z1', nivel: 'extremo' }] },
 };
@@ -52,6 +52,8 @@ describe('monitoreo WebGIS', () => {
     expect(await screen.findByText('Por verificar')).toBeInTheDocument();
     expect(screen.getByText('Extremo')).toBeInTheDocument();
     expect(screen.getByTestId('mapa-mock')).toBeInTheDocument();
+    expect(screen.getByText('Sin configurar')).toBeInTheDocument();
+    expect(screen.getByText('NASA FIRMS · Focos de calor')).toBeInTheDocument();
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/vigilancia'), expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer token-test' }) })));
   });
 

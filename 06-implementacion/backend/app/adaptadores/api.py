@@ -52,9 +52,10 @@ class Alerta(BaseModel):
     id: str; punto_id: str; evaluacion_id: str; nivel: str; fecha: str; latitud: float; longitud: float
     advertencia: str; estado: str; canal: str; punto_registrado: bool
     mensaje: str | None=None; fecha_notificacion: str | None=None
+    fuente: str | None = None
 
 class EstadoFuente(BaseModel):
-    estado: Literal['pendiente', 'actualizando', 'disponible', 'error', 'deshabilitada']
+    estado: Literal['pendiente', 'actualizando', 'disponible', 'error', 'deshabilitada', 'sin_configurar']
     ultima_consulta: datetime | None
     ultima_actualizacion: datetime | None
     proxima_consulta: datetime | None

@@ -38,7 +38,7 @@ describe('mapa de observaciones', () => {
       data: expect.objectContaining({ features: [expect.objectContaining({ geometry: geometria })] })
     }));
     expect(screen.getByText('Peligro meteorológico (FWI)')).toBeInTheDocument();
-    expect(screen.getByText('Punto de calor SERFOR')).toBeInTheDocument();
+    expect(screen.getByText('Foco satelital')).toBeInTheDocument();
 
     rerender(<Mapa puntos={puntos} zonas={zonas} verPeligro={false} />);
     expect(map.setLayoutProperty).toHaveBeenCalledWith('peligro-area', 'visibility', 'none');

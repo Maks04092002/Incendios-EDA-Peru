@@ -133,6 +133,50 @@ def test_vigilancia_conserva_snapshot_vigente_y_oculta_el_vencido(sistema_pg):
     fechas[0] += timedelta(hours=1)
     assert vigilancia.estado()['peligro'] is None
 
+def test_vigilancia_nasa_programa_consultas_y_publica_revision(entorno, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from app.adaptadores.fuentes import NASAFirmsAdapter
+    from app.infraestructura.vigilancia import Vigilancia
+
+    cliente, sistema, credenciales = entorno
+    momento = [datetime(2026, 12, 4, 12, tzinfo=timezone.utc)]
+    monkeypatch.delenv('NASA_FIRMS_MAP_KEY', raising=False)
+    sin_clave = Vigilancia(sistema, habilitada=True, reloj=lambda: momento[0])
+    assert sin_clave.estado()['fuentes']['nasa']['estado'] == 'sin_configurar'
+    sin_clave.consultar_si_corresponde('nasa')
+    assert not sistema.repo.fuentes_vigilancia()
+
+    consultas = []
+
+    def obtener(adapter, dias):
+        consultas.append(dias)
+        assert adapter.clave == 'clave-de-prueba'
+        return [
+            {'latitude': -13.1, 'longitude': -74.2, 'acq_date': '2026-12-04',
+             'acq_time': '1130', 'confidence': 'h'},
+            {'latitude': -12.9, 'longitude': -74.3, 'acq_date': '2026-12-04',
+             'acq_time': '1130', 'confidence': 'l'},
+        ]
+
+    monkeypatch.setenv('NASA_FIRMS_MAP_KEY', 'clave-de-prueba')
+    monkeypatch.setattr(NASAFirmsAdapter, 'obtener', obtener)
+    vigilancia = Vigilancia(sistema, habilitada=True, reloj=lambda: momento[0])
+    vigilancia.consultar_si_corresponde('nasa')
+    vigilancia.consultar_si_corresponde('nasa')
+    assert consultas == [2]
+    assert vigilancia.estado()['fuentes']['nasa']['proxima_consulta'] == momento[0] + timedelta(minutes=30)
+
+    momento[0] += timedelta(minutes=30)
+    vigilancia.consultar_si_corresponde('nasa')
+    assert consultas == [2, 2]
+    assert not esperar(sistema).get('FALLIDO')
+    puntos = cliente.get('/api/puntos-calor?fuente=NASA_FIRMS', headers=credenciales).json()
+    alertas = cliente.get('/api/alertas', headers=credenciales).json()
+    assert len(puntos) == 2
+    assert len(alertas) == 1
+    assert alertas[0]['fuente'] == 'NASA_FIRMS'
+    assert alertas[0]['nivel'] == 'REVISAR'
+
 def test_filtros_detalle_exportacion(entorno):
     c,s,h=entorno; cargar(c,s,h,False)
     r=c.get('/api/puntos-calor',headers=h,params={'desde':'2026-11-21T00:00:00Z','hasta':'2026-11-21T23:59:59Z'})

@@ -8,7 +8,7 @@ El incremento local se ha probado con PostgreSQL/PostGIS, RabbitMQ y Redis. La r
 
 ## Vigilancia automática del Perú
 
-El backend consulta el visor geográfico de SERFOR para mostrar focos satelitales recientes y emitir avisos de revisión en el panel. Consulta también la vigilancia meteorológica FWI de SENAMHI y destaca las principales áreas de peligro alto, muy alto y extremo. Cada fuente muestra la hora de la última consulta y la interfaz indica si hay datos vigentes. Los focos requieren verificación en campo y el peligro meteorológico describe condiciones favorables al fuego. [Guía de monitoreo y operación](06-implementacion/README.md#vigilancia-automática-del-perú)
+El backend consulta el visor geográfico de SERFOR para mostrar focos satelitales recientes y emitir avisos de revisión en el panel. Si el servidor tiene `NASA_FIRMS_MAP_KEY`, añade detecciones de NASA FIRMS cada 30 minutos. También consulta la vigilancia meteorológica FWI de SENAMHI y destaca las principales áreas de peligro alto, muy alto y extremo. Cada fuente muestra su estado y la hora de la última actualización. Los focos requieren verificación en campo y el peligro meteorológico describe condiciones favorables al fuego. [Guía de monitoreo y operación](06-implementacion/README.md#vigilancia-automática-del-perú)
 
 ```mermaid
 flowchart LR

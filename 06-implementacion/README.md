@@ -19,14 +19,15 @@ El servicio comienza a consultar las fuentes tras arrancar FastAPI. Las actualiz
 | Señal | Fuente | Consulta | Visualización |
 |---|---|---|---|
 | Focos de calor detectados por satélite | [Visor de incendios forestales de SERFOR](https://geo.serfor.gob.pe/geoservicios/rest/services/Visor/Incendios_Forestales/MapServer/0) | Cada 15 minutos | Puntos de calor y avisos de revisión durante el monitoreo |
+| Focos de calor VIIRS NOAA-20 | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/api/area/) | Cada 30 minutos con clave | Puntos de calor en Perú y avisos de revisión para detecciones de confianza nominal o alta |
 | Peligro meteorológico de incendio | [Geoportal IDESEP de SENAMHI](https://idesep.senamhi.gob.pe/geovisoridesep/go?accion=INICIO) | Cada hora | Hasta 12 áreas principales por cada nivel alto, muy alto y extremo, con rango y vigencia del producto FWI |
 
 La aplicación limita su monitoreo al Perú. SERFOR publica observaciones satelitales que requieren verificación. SENAMHI publica el peligro meteorológico que describe condiciones favorables para la propagación del fuego. La detección depende de los sobrevuelos y los tiempos de publicación de los proveedores.
 
-- `GET /api/vigilancia` requiere autenticación y devuelve el estado de ambas fuentes y el producto preventivo vigente. El panel refresca su lectura cada 30 segundos.
+- `GET /api/vigilancia` requiere autenticación y devuelve el estado de las fuentes y el producto preventivo vigente. El panel refresca su lectura cada 30 segundos.
 - Una consulta fallida mantiene la última información útil y reintenta después de cinco minutos. Los productos preventivos vencidos se retiran del mapa.
 - Antes del despliegue, habilita PostGIS y aplica las migraciones, incluidas las de vigilancia. Configura acceso HTTPS saliente a `geo.serfor.gob.pe` e `idesep.senamhi.gob.pe`. En instalaciones con un pooler de PostgreSQL, configura `DATABASE_URL` para conexión directa o pooling por sesión. Así se coordinan las réplicas sin repetir consultas.
-- En modo RabbitMQ, inicia los consumidores de persistencia y procesamiento para que las observaciones y los avisos aparezcan en el panel. El servicio usa las fuentes públicas de SERFOR y SENAMHI sin credenciales de terceros. NASA FIRMS conserva su configuración opcional para el API de ingesta existente.
+- En modo RabbitMQ, inicia los consumidores de persistencia y procesamiento para que las observaciones y los avisos aparezcan en el panel. SERFOR y SENAMHI son fuentes públicas. Para habilitar FIRMS en el servidor, configura el secreto `NASA_FIRMS_MAP_KEY`, permite HTTPS saliente a `firms.modaps.eosdis.nasa.gov` y reinicia la API. [Integración de NASA FIRMS](../07-infraestructura/INTEGRACION-NASA-FIRMS.md)
 
 ## 2. Estructura
 
@@ -190,7 +191,7 @@ Los contratos OpenAPI se generan desde FastAPI y están disponibles en `openapi.
 
 ## 7. NASA FIRMS y modo RabbitMQ
 
-La API de país documentada por NASA permite solicitar CSV por producto y código PER. Fuente oficial: https://firms.modaps.eosdis.nasa.gov/content/academy/data_api/firms_api_use.html . Para el adaptador real se necesita una MAP_KEY propia y conexión a Internet. No incluyas la clave en archivos ni GitHub. El adaptador usa VIIRS_NOAA20_NRT y limita las solicitudes a 1–5 días. No se ejecutó una consulta real en esta revisión. Para probar en tu equipo, define `NASA_FIRMS_MAP_KEY` en la terminal del backend, reinicia el proceso, y utiliza `fuente: nasa` en Swagger.
+La vigilancia de NASA FIRMS comienza al arrancar la API con `NASA_FIRMS_MAP_KEY`. Solicita el producto `VIIRS_NOAA20_NRT` mediante la API por área y conserva los focos dentro del límite peruano. Se mantiene la consulta puntual de uno a cinco días mediante `fuente: nasa` en Swagger. [Integración de NASA FIRMS](../07-infraestructura/INTEGRACION-NASA-FIRMS.md)
 
 RabbitMQ: `requirements-rabbitmq.txt` instala el cliente pika. Con el broker disponible, definir `RABBITMQ_URL`, `BROKER_MODE=rabbitmq`, una `DATABASE_URL` común y el mismo `DB_SCHEMA` entre procesos y las variables de autenticación apropiadas. Iniciar API y tres procesos mediante `python -m app.worker persistencia`, `python -m app.worker procesamiento` y `python -m app.worker alertas`. La configuración distribuida, publicación, entrega, ACK, persistencia e idempotencia se validaron en 07; la reentrega de un mensaje fallido está cubierta por prueba automatizada y queda pendiente la recuperación real medida. La conexión por publicación es deliberadamente simple; evaluar reutilización de conexiones y límites de capacidad antes de pruebas de carga. Para el despliegue, usar RabbitMQ real, PostgreSQL/PostGIS y una clave JWT persistente; revisar conexiones, TLS y permisos antes de publicar.
 

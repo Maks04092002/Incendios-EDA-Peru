@@ -113,7 +113,7 @@ export default function App(){
           <div className="campos-consulta">
             <label>Desde<input type="date" value={desde} onChange={e=>{setOffset(0);setDesde(e.target.value);}}/></label>
             <label>Hasta<input type="date" value={hasta} onChange={e=>{setOffset(0);setHasta(e.target.value);}}/></label>
-            <label>Fuente<select value={fuente} onChange={e=>{setOffset(0);setFuente(e.target.value);}}><option value="SERFOR">SERFOR</option><option value="FIXTURE_DEMO">Historial de prueba</option><option value="NASA_FIRMS">Historial NASA FIRMS</option></select></label>
+            <label>Fuente<select value={fuente} onChange={e=>{setOffset(0);setFuente(e.target.value);}}><option value="SERFOR">SERFOR</option><option value="NASA_FIRMS">NASA FIRMS</option><option value="FIXTURE_DEMO">Historial de prueba</option></select></label>
           </div>
           <div className="sync">
             <label><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/> Refrescar vista cada 30 s</label>
@@ -148,7 +148,7 @@ export default function App(){
       </div>
   </section>
   {rol==='admin'&&<section id="administracion"><h2>Administración</h2><form className="filtros" onSubmit={crear}><label>Nuevo usuario<input required value={nuevo} onChange={e=>setNuevo(e.target.value)}/></label><label>Contraseña de prueba<input type="password" minLength={12} required value={nuevaClave} onChange={e=>setNuevaClave(e.target.value)}/></label><label>Rol<select value={nuevoRol} onChange={e=>setNuevoRol(e.target.value)}><option>analista</option><option>admin</option></select></label><button>Crear usuario</button></form><div className="tabla"><table><thead><tr><th>Usuario</th><th>Rol</th><th>Activo</th><th>Operación</th></tr></thead><tbody>{usuarios.map(u=><tr key={u.usuario}><td>{u.usuario}</td><td>{u.rol}</td><td>{u.activo?'Sí':'No'}</td><td>{u.usuario!==usuario&&<><button className="sec" onClick={()=>editar(u,u.rol,!u.activo)}>{u.activo?'Desactivar':'Activar'}</button> <button className="sec" onClick={()=>editar(u,u.rol==='admin'?'analista':'admin',Boolean(u.activo))}>Cambiar rol</button></>}</td></tr>)}</tbody></table></div><h3>Auditoría reciente</h3><div className="tabla"><table><thead><tr><th>Actor</th><th>Acción</th><th>Objetivo</th><th>Fecha</th></tr></thead><tbody>{auditoria.map(a=><tr key={a.id}><td>{a.actor}</td><td>{a.accion}</td><td>{a.objetivo}</td><td>{a.fecha}</td></tr>)}</tbody></table></div></section>}
-  <footer>Incendios EDA Perú <span>Fuentes públicas · SERFOR e IDESEP–SENAMHI</span></footer>
+  <footer>Incendios EDA Perú <span>Fuentes · SERFOR, NASA FIRMS e IDESEP–SENAMHI</span></footer>
   </main>
   </>;
 }
