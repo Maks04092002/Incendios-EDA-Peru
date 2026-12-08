@@ -153,6 +153,30 @@ def test_vigilancia_espera_boletin_vigente_sin_marcar_error(sistema_pg):
     assert fuente['proxima_consulta'] == momento + timedelta(hours=1)
     assert vigilancia.estado()['peligro'] is None
 
+
+def test_vigilancia_registra_categoria_tls_sin_publicar_datos_de_error(sistema_pg, monkeypatch):
+    import ssl
+    from datetime import datetime, timedelta, timezone
+    from urllib.error import URLError
+    from app.infraestructura import vigilancia as modulo_vigilancia
+    from app.infraestructura.vigilancia import Vigilancia
+
+    momento = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
+    vigilancia = Vigilancia(sistema_pg, habilitada=True, reloj=lambda: momento)
+    mensajes = []
+    monkeypatch.setattr(modulo_vigilancia.log, 'warning', lambda formato, *args: mensajes.append(formato % args))
+
+    def falla():
+        raise URLError(ssl.SSLCertVerificationError('dato-privado-de-prueba'))
+
+    vigilancia.fuentes['serfor'] = (timedelta(minutes=15), falla)
+    vigilancia.consultar_si_corresponde('serfor')
+    fuente = vigilancia.estado()['fuentes']['serfor']
+    assert fuente['estado'] == 'error'
+    assert fuente['proxima_consulta'] == momento + timedelta(minutes=5)
+    assert 'categoria=certificado_tls' in mensajes[0]
+    assert 'dato-privado-de-prueba' not in mensajes[0]
+
 def test_vigilancia_nasa_programa_consultas_y_publica_revision(entorno, monkeypatch):
     from datetime import datetime, timedelta, timezone
     from app.adaptadores.fuentes import NASAFirmsAdapter

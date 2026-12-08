@@ -2,7 +2,9 @@
 from datetime import datetime, timedelta, timezone
 import logging
 import os
+import ssl
 from threading import Event, Thread
+from urllib.error import HTTPError, URLError
 
 from app.adaptadores.fuentes import NASAFirmsAdapter
 from app.adaptadores.serfor import SerforAdapter
@@ -11,6 +13,21 @@ from app.aplicacion.casos_uso import IngestaSatelitalUseCase
 
 
 log = logging.getLogger(__name__)
+
+
+def _categoria_error(exc):
+    """Clasifica sin registrar URLs, credenciales ni respuestas del proveedor."""
+    if isinstance(exc, HTTPError):
+        return 'http'
+    if isinstance(exc, URLError):
+        exc = exc.reason
+    if isinstance(exc, ssl.SSLCertVerificationError):
+        return 'certificado_tls'
+    if isinstance(exc, (TimeoutError, OSError)):
+        return 'conexion'
+    if isinstance(exc, ValueError):
+        return 'datos_invalidos'
+    return 'procesamiento'
 
 
 class Vigilancia:
@@ -80,8 +97,9 @@ class Vigilancia:
             except BoletinNoVigente:
                 log.info('SENAMHI aún no tiene un boletín vigente para Perú')
                 estado, demora, datos = 'pendiente', intervalo, None
-            except Exception:
-                log.warning('La consulta de vigilancia no se completó: %s', fuente)
+            except Exception as exc:
+                log.warning('La consulta de vigilancia no se completó: %s categoria=%s',
+                            fuente, _categoria_error(exc))
                 estado, demora, datos = 'error', timedelta(minutes=5), None
             else:
                 estado, demora = 'disponible', intervalo

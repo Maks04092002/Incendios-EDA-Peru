@@ -2,6 +2,8 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 import io
 import json
+import ssl
+from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -35,7 +37,8 @@ def responder(monkeypatch, *paginas):
     llamadas = []
     pendientes = iter(paginas)
 
-    def abrir(url, timeout):
+    def abrir(url, timeout, context):
+        assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
         llamadas.append(parse_qs(urlparse(url).query))
         focos, hay_mas = next(pendientes)
         contenido = {'type': 'FeatureCollection', 'features': focos}
@@ -139,3 +142,52 @@ def test_serfor_rechaza_fila_incompleta_y_publica_el_resto_del_lote(monkeypatch)
     ]
     assert [evento.datos['original']['id_fuente'] for evento in publicador.eventos] == [101, 103]
     assert [llamada['resultOffset'] for llamada in llamadas] == [['0'], ['2']]
+
+
+def test_serfor_reintenta_error_tls_temporal_y_procesa_una_sola_vez(monkeypatch):
+    llamadas = []
+    contenido = json.dumps({'type': 'FeatureCollection', 'features': [foco(101)]}).encode()
+
+    def abrir(url, timeout, context):
+        assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
+        llamadas.append(url)
+        if len(llamadas) == 1:
+            raise URLError(ssl.SSLCertVerificationError('certificado no verificado'))
+        return io.BytesIO(contenido)
+
+    monkeypatch.setattr(serfor, 'urlopen', abrir)
+    monkeypatch.setattr(serfor.time, 'sleep', lambda _: None)
+    publicador = Publicador()
+    reporte = IngestaSatelitalUseCase(SerforAdapter(reloj=lambda: AHORA), publicador).ejecutar(2)
+    assert (reporte['publicados'], reporte['rechazados']) == (1, 0)
+    assert len(llamadas) == 2 and len(publicador.eventos) == 1
+
+
+def test_serfor_agota_reintentos_tls_sin_desactivar_verificacion(monkeypatch):
+    llamadas = []
+
+    def abrir(url, timeout, context):
+        assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
+        llamadas.append(url)
+        raise URLError(ssl.SSLCertVerificationError('certificado no verificado'))
+
+    monkeypatch.setattr(serfor, 'urlopen', abrir)
+    monkeypatch.setattr(serfor.time, 'sleep', lambda _: None)
+    with pytest.raises(URLError) as error:
+        SerforAdapter(reloj=lambda: AHORA).obtener(2)
+    assert isinstance(error.value.reason, ssl.SSLCertVerificationError)
+    assert len(llamadas) == 3
+
+
+def test_serfor_no_reintenta_error_http_permanente(monkeypatch):
+    llamadas = []
+
+    def abrir(url, timeout, context):
+        assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
+        llamadas.append(url)
+        raise HTTPError(url, 403, 'Prohibido', {}, None)
+
+    monkeypatch.setattr(serfor, 'urlopen', abrir)
+    with pytest.raises(HTTPError):
+        SerforAdapter(reloj=lambda: AHORA).obtener(2)
+    assert len(llamadas) == 1

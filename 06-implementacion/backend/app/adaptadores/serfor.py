@@ -1,8 +1,13 @@
 """Focos de calor publicados en el visor nacional de SERFOR."""
 from datetime import datetime, timedelta, timezone
 import json
+import ssl
+import time
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
+
+import certifi
 
 from app.aplicacion.puertos import FilaRechazada
 
@@ -18,9 +23,11 @@ class SerforAdapter:
     limite_pagina = 500
     max_paginas = 10
     max_bytes = 2_000_000
+    intentos_maximos = 3
 
     def __init__(self, reloj=None):
         self.reloj = reloj or (lambda: datetime.now(HORA_PERU))
+        self.contexto_tls = ssl.create_default_context(cafile=certifi.where())
 
     def obtener(self, dias):
         if not 1 <= dias <= 5:
@@ -61,8 +68,18 @@ class SerforAdapter:
             'resultRecordCount': self.limite_pagina,
             'f': 'geojson',
         })
-        with urlopen(f'{self.url}?{params}', timeout=20) as respuesta:
-            raw = respuesta.read(self.max_bytes + 1)
+        for intento in range(self.intentos_maximos):
+            try:
+                with urlopen(f'{self.url}?{params}', timeout=20, context=self.contexto_tls) as respuesta:
+                    raw = respuesta.read(self.max_bytes + 1)
+                break
+            except HTTPError as exc:
+                if (exc.code != 429 and not 500 <= exc.code < 600) or intento == self.intentos_maximos - 1:
+                    raise
+            except (URLError, TimeoutError, OSError):
+                if intento == self.intentos_maximos - 1:
+                    raise
+            time.sleep(0.25 * (intento + 1))
         if len(raw) > self.max_bytes:
             raise ValueError('SERFOR excedió el tamaño de respuesta permitido')
         datos = json.loads(raw)
