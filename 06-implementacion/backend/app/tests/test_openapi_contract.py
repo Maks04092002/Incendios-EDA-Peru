@@ -23,9 +23,15 @@ def test_worker_dispatcha_el_consumer_seleccionado(monkeypatch):
     class Broker:
         def consumir(self, nombre, seleccionado):
             llamadas.append((nombre, seleccionado))
-    sistema = type('SistemaPrueba', (), {'broker': Broker(), 'handlers': {'alertas': handler}})()
+    cierres = []
+    class Repo:
+        def cerrar(self):
+            cierres.append(True)
+    from app.infraestructura.composicion import Sistema
+    sistema = Sistema(Repo(), Broker(), None, {'alertas': handler}, None, 'rabbitmq')
     monkeypatch.setattr(worker, 'construir', lambda modo: sistema)
     worker.main(['alertas'])
+    assert cierres == [True]
     assert llamadas == [('alertas', handler)]
 
 

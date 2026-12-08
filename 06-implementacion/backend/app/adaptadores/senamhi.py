@@ -19,6 +19,10 @@ NIVELES = {
 NIVELES_RECONOCIDOS = NIVELES.keys() | {'BAJO', 'MODERADO'}
 
 
+class BoletinNoVigente(ValueError):
+    """La fuente respondió, pero el producto aún no corresponde al día de Perú."""
+
+
 class SenamhiAdapter:
     fuente = 'SENAMHI'
     url = (
@@ -67,7 +71,7 @@ class SenamhiAdapter:
 
     def _validar_vigencia(self, inicio, fin):
         if not inicio <= self.reloj() < fin:
-            raise ValueError('El producto de SENAMHI está fuera de su fecha en Perú')
+            raise BoletinNoVigente('El producto de SENAMHI está fuera de su fecha en Perú')
 
     def _leer(self, **filtro):
         consulta = urlencode({

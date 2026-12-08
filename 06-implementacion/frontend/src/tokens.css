@@ -1,0 +1,35 @@
+:root {
+  color-scheme: dark;
+  --paper: #081512;
+  --surface: #10221e;
+  --raised: #142b25;
+  --white: #f1f7ef;
+  --ink: #edf7f0;
+  --muted: #a8c0b4;
+  --line: #2a453b;
+  --line-strong: #627f72;
+  --accent: #9ae982;
+  --on-accent: #0c2417;
+  --active: #193829;
+  --focus: #bfef9d;
+  --warn: #ffd193;
+  --warn-bg: #34281d;
+  --error: #ffb5a7;
+  --error-bg: #381f20;
+  --map-bg: #0a292c;
+  --map-panel: #11281f;
+  --map-ink: #edf7f0;
+  --map-line: #86a28d;
+  --serif: Georgia, "Times New Roman", serif;
+  --sans: "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  --s1: .25rem;
+  --s2: .5rem;
+  --s3: .75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --radius: 7px;
+  --quick: 120ms;
+  --normal: 180ms;
+}

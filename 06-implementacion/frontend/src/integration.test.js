@@ -83,7 +83,7 @@ run('contratos REST FastAPI (solo entorno de prueba aislado)', () => {
     expect(alerts.length).toBeGreaterThanOrEqual(1);
     const exportResponse = await json('/api/puntos-calor/exportar?fuente=FIXTURE_DEMO', token);
     expect(exportResponse.status).toBe(200);
-    expect((await exportResponse.text()).split(/\r?\n/).filter(Boolean)).toHaveLength(5);
+    expect((await exportResponse.text()).split(/\r?\n/).filter(Boolean)).toHaveLength(6);
   });
 
   it('valida filtros y límites de paginación', async () => {

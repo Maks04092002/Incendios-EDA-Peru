@@ -6,7 +6,7 @@ from threading import Event, Thread
 
 from app.adaptadores.fuentes import NASAFirmsAdapter
 from app.adaptadores.serfor import SerforAdapter
-from app.adaptadores.senamhi import SenamhiAdapter
+from app.adaptadores.senamhi import BoletinNoVigente, SenamhiAdapter
 from app.aplicacion.casos_uso import IngestaSatelitalUseCase
 
 
@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 
 
 class Vigilancia:
-    def __init__(self, sistema, habilitada=None, reloj=None):
+    def __init__(self, sistema, habilitada=None, reloj=None, ejecutar=True):
         self.repo = sistema.repo
         self.habilitada = (os.getenv('VIGILANCIA_AUTOMATICA', '1') == '1'
                            if habilitada is None else habilitada)
@@ -32,16 +32,21 @@ class Vigilancia:
         self.hilos = [
             Thread(target=self._ciclo, args=(fuente,), name=f'vigilancia-{fuente}', daemon=True)
             for fuente, (_, consultar) in self.fuentes.items() if consultar is not None
-        ] if self.habilitada else []
+        ] if self.habilitada and ejecutar else []
 
     def iniciar(self):
         for hilo in self.hilos:
             hilo.start()
 
+    def esperar(self):
+        for hilo in self.hilos:
+            hilo.join()
+
     def cerrar(self):
         self.detener.set()
         for hilo in self.hilos:
-            hilo.join(timeout=2)
+            if hilo.ident is not None:
+                hilo.join(timeout=2)
 
     def _ciclo(self, fuente):
         while not self.detener.is_set():
@@ -71,7 +76,10 @@ class Vigilancia:
             try:
                 datos = consultar()
                 if fuente == 'peligro' and datetime.fromisoformat(datos['valido_hasta']) <= self.reloj():
-                    raise ValueError('El boletín preventivo ha perdido vigencia')
+                    raise BoletinNoVigente('El boletín preventivo ha perdido vigencia')
+            except BoletinNoVigente:
+                log.info('SENAMHI aún no tiene un boletín vigente para Perú')
+                estado, demora, datos = 'pendiente', intervalo, None
             except Exception:
                 log.warning('La consulta de vigilancia no se completó: %s', fuente)
                 estado, demora, datos = 'error', timedelta(minutes=5), None
@@ -102,5 +110,5 @@ class Vigilancia:
         if peligro and datetime.fromisoformat(peligro['valido_hasta']) <= ahora:
             peligro = None
             if fuentes['peligro']['estado'] == 'disponible':
-                fuentes['peligro']['estado'] = 'error'
+                fuentes['peligro']['estado'] = 'pendiente'
         return {'fuentes': fuentes, 'peligro': peligro}

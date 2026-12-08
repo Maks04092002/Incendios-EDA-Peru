@@ -1,6 +1,12 @@
-# 07. Infraestructura — Sprint 2
+# 07. Infraestructura
 
-Para la preparación del despliegue público de Sprint 3 en Oracle Cloud Always Free, consultar la [guía para Ubuntu ARM64](oracle/README.md).
+## Vigencia en PRODUCT-RC3 · 07/12/2026
+
+El paquete probado usa PostgreSQL/PostGIS, RabbitMQ y Redis fijados por digest con puertos loopback. El esquema separado y los workers conservan el flujo académico. El C2 actual distingue relay, planificador, caché y perfiles. La tabla fechada siguiente conserva las versiones históricas.
+
+[Estado del producto](../ESTADO-PRODUCTO.md) · [Guía de despliegue](../operacion/DESPLIEGUE-CLOUDFLARE.md) · [Contratos REST](../06-implementacion/openapi.json)
+
+> El texto original que sigue conserva compromisos, fecha y referencias de su corte. Las afirmaciones de estado de ese corte se leen con la nota de vigencia anterior.
 
 ## Estado al 27 de noviembre de 2026
 

@@ -1,5 +1,17 @@
 # SDD-006 — Administración del Sistema
 
+## Actualización RC4 · 07/12/2026
+
+La recuperación asistida amplía M6 sin cambiar CA-006-01–06: el usuario ve instrucciones desde el ingreso y el administrador restablece la clave con `POST /api/admin/usuarios/{nombre}/restablecer-clave`. La API valida 12–128 caracteres, actualiza el hash, incrementa `token_version` para invalidar sesiones anteriores y audita la acción. `POST /api/auth/cambiar-clave` exige la clave actual y revoca la sesión anterior al cambiarla. Ambos contratos figuran en [OpenAPI](../06-implementacion/openapi.json); [las pruebas](../06-implementacion/backend/app/tests/test_sistema.py) cubren roles, errores, auditoría y revocación. No se envía correo de recuperación en RC4.
+
+## Vigencia en PRODUCT-RC3 · 07/12/2026
+
+**Contrato y flujo.** La API presenta usuarios, roles, configuración, auditoría, revocación y métricas administrativas. PostgreSQL conserva sesiones y cuotas de autenticación. El perfil operacional requiere claves JWT rotables y permisos separados. **Validación.** Comparar el valor anterior tras un 422 sigue como ampliación de CA-006-06.
+
+[Trazabilidad definitiva](../../MATRIZ-TRAZABILIDAD-DEFINITIVA.md) · [Actualización y evidencia](../../INFORME-ACTUALIZACION-DOCUMENTAL.md) · [Decisiones arquitectónicas](../../REGISTRO-DECISIONES-ARQUITECTONICAS.md) · [Original de referencia](../../historial/794e455-documentacion-original.zip)
+
+> El texto original que sigue conserva compromisos, fecha y referencias de su corte. Las afirmaciones de estado de ese corte se leen con la nota de vigencia anterior.
+
 **Sprint:** 2 · **Versión:** 0.2 · **Estado:** Implementación local verificada\
 **Módulo:** M6 — Administración del Sistema
 
@@ -54,6 +66,17 @@ Todos son comprobables y se encuentran pendientes de ejecución. Se expresan en 
 | CA-006-05 | Token inválido | un token está vencido o es inválido | se accede a una ruta protegida | recibe 401 y no se ejecuta la operación |
 | CA-006-06 | Entrada inválida | un administrador envía un parámetro fuera de la política | se valida | se rechaza con 4xx y se mantiene el valor anterior |
 
+### Evidencia y estado de cada criterio en PRODUCT-RC3
+
+| ID | Estado RC3 | Caso, evidencia y diferencia |
+| --- | --- | --- |
+| CA-006-01 | Verificado | Fixture de login, tests de autenticación y Newman; token y vigencia configurados. |
+| CA-006-02 | Verificado | `test_autorizacion_y_auditoria` comprueba 401 con credencial errónea. |
+| CA-006-03 | Verificado | Prueba de autorización y arranque de paquete confirman denegación al analista y operación reservada al administrador. |
+| CA-006-04 | Verificado | `test_autorizacion_y_auditoria` comprueba cambios y registros de auditoría; navegador cubre gestión. |
+| CA-006-05 | Verificado | `test_seguridad_expiracion.py`, pruebas de revocación y rechazo sin token. |
+| CA-006-06 | Parcial | 422 ante parámetro no permitido verificado. Falta una aserción dedicada de lectura posterior que confirme el valor anterior intacto en ese caso. |
+
 ## 6. Tareas técnicas
 
 - [x] TT-006-01 — Definir matriz de roles y permisos mínimos vinculados a HU04.
@@ -84,3 +107,13 @@ Jest cubre el WebGIS y los contratos REST. Pytest cubre las reglas de dominio y 
 - [Componentes arquitectónicos](../02-arquitectura-de-software/componentes-arquitectonicos.md)
 - [Estilo arquitectónico](../02-arquitectura-de-software/estilo-arquitectonico.md)
 - [Diseño interno](../03-diseño-de-software/diseño-interno/diseño-interno-de-modulos.md)
+
+## Vigencia en PRODUCT-RC4
+
+Se conservan los enunciados y la trazabilidad de la versión anterior. Los casos ampliados se registran a continuación.
+
+| ID | Estado | Evidencia |
+| --- | --- | --- |
+| CA-006-06 | Verificado en laboratorio | API: 422, parámetro anterior intacto y auditoría sin cambio por solicitud inválida. |
+
+[Matriz PRODUCT-RC4](../../MATRIZ-ACEPTACION-PRODUCT-RC4.md)

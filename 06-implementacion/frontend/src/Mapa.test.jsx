@@ -34,9 +34,7 @@ describe('mapa de observaciones', () => {
     const puntos = [{ id: 'foco', latitud: -12.7, longitud: -74.3, fuente: 'SERFOR' }];
     const { rerender } = render(<Mapa puntos={puntos} zonas={zonas} />);
     act(() => events.load());
-    expect(map.addSource).toHaveBeenCalledWith('peligro', expect.objectContaining({
-      data: expect.objectContaining({ features: [expect.objectContaining({ geometry: geometria })] })
-    }));
+    expect(map.addSource).toHaveBeenCalledWith('peligro', expect.objectContaining({type:'geojson'}));
     expect(screen.getByText('Peligro meteorológico (FWI)')).toBeInTheDocument();
     expect(screen.getByText('Foco satelital')).toBeInTheDocument();
 
@@ -44,5 +42,40 @@ describe('mapa de observaciones', () => {
     expect(map.setLayoutProperty).toHaveBeenCalledWith('peligro-area', 'visibility', 'none');
     expect(map.setLayoutProperty).toHaveBeenCalledWith('puntos', 'visibility', 'visible');
     expect(screen.queryByText('Peligro meteorológico (FWI)')).not.toBeInTheDocument();
+  });
+
+  it('mantiene la vista satelital cuando falla solo Landsat y conserva el inspector de capas', () => {
+    render(<Mapa puntos={[]} verAlertas />);
+    const config = createMap.mock.calls[0][0];
+    expect(config.style.sources.satelite).toMatchObject({tileSize:256, minzoom:0, maxzoom:8});
+    expect(config.style.sources.landsat).toMatchObject({tileSize:256, minzoom:9, maxzoom:12});
+    act(() => events.load());
+    act(() => events.error({sourceId:'landsat',error:{status:503}}));
+    expect(screen.getByRole('status')).toHaveTextContent('Landsat WELD no disponible');
+    expect(screen.getByText(/Base activa · Landsat histórico/)).toBeInTheDocument();
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('base-landsat','visibility','none');
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('base-satelite','visibility','visible');
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('revision','visibility','visible');
+    fireEvent.click(screen.getByRole('button',{name:'Reintentar mapa base'}));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('ignora las cancelaciones de teselas provocadas por la navegación', () => {
+    render(<Mapa puntos={[]} />);
+    act(() => events.load());
+    act(() => events.error({sourceId:'satelite',error:{name:'AbortError'}}));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText(/Base activa · Landsat histórico/)).toBeInTheDocument();
+  });
+
+  it('degrada una base 403 al contorno local sin ocultar capas temáticas', () => {
+    render(<Mapa puntos={[]} verAlertas />);
+    act(()=>events.load());
+    fireEvent.click(screen.getByRole('button',{name:'Calles'}));
+    act(()=>events.error({sourceId:'calles',error:{status:403}}));
+    expect(screen.getByRole('status')).toHaveTextContent('HTTP 403');
+    expect(screen.getByText(/Base activa · Contorno local/)).toBeInTheDocument();
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('base-calles','visibility','none');
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('revision','visibility','visible');
   });
 });

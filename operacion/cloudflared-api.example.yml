@@ -1,0 +1,7 @@
+# Copiar al servidor permanente. No incluir el JSON de credenciales en Git.
+tunnel: UUID_DEL_TUNEL
+credentials-file: /ruta/privada/UUID_DEL_TUNEL.json
+ingress:
+  - hostname: api.example.invalid
+    service: http://127.0.0.1:8001
+  - service: http_status:404

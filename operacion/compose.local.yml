@@ -1,0 +1,49 @@
+name: producto-rc4-local
+services:
+  postgres:
+    image: postgis/postgis:16-3.7@sha256:81a9ca54f7679a22e18d5098f2bd87ff9985c2a67ac71630d2a2fa1ca1bf0e68
+    mem_limit: 512m
+    cpus: 1.0
+    environment:
+      POSTGRES_USER: rc4_owner
+      POSTGRES_DB: rc4_local
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?}
+    ports: ["127.0.0.1:35474:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "rc4_owner", "-d", "rc4_local"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  rabbitmq:
+    image: rabbitmq:4.4.1-management@sha256:d74949457982b2e9d353f8c983f6b490b3b19b83c75209761c338df4c886fc52
+    hostname: rc4-local-rabbit
+    mem_limit: 850m
+    cpus: 1.0
+    environment:
+      RABBITMQ_DEFAULT_USER: rc4_owner
+      RABBITMQ_DEFAULT_PASS: ${AMQP_PASSWORD:?}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"
+    ports: ["127.0.0.1:35684:5672"]
+    volumes: ["rabbitmq:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 4s
+      timeout: 10s
+      retries: 30
+  redis:
+    image: redis:8.4.8-alpine@sha256:ff72f74e4f471df79ed920aa8bbc35efe72ff8a1f8acdc50aad5dbb9b14a4034
+    mem_limit: 128m
+    cpus: 0.5
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --maxmemory 48mb --maxmemory-policy allkeys-lru --save '' --appendonly no"]
+    ports: ["127.0.0.1:36385:6379"]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+volumes:
+  postgres:
+  rabbitmq:

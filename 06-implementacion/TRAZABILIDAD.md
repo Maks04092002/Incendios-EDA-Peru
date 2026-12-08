@@ -1,5 +1,9 @@
 # Trazabilidad del incremento 06
 
+> **Nota de vigencia · PRODUCT-RC3 · 07/12/2026.** Esta matriz queda como corte histórico. La trazabilidad definitiva asigna evidencia y estado RC3 a los 32 criterios sin modificar su definición.
+>
+> [Trazabilidad definitiva](../../MATRIZ-TRAZABILIDAD-DEFINITIVA.md) · [Actualización y evidencia](../../INFORME-ACTUALIZACION-DOCUMENTAL.md) · [Manual de operación](../../MANUAL-DE-USO-Y-OPERACION.md) · [Contratos REST y EDA](../../referencia-backend/CATALOGO-ENDPOINTS-Y-CONTRATOS.md) · [Original de referencia](../../historial/794e455-documentacion-original.zip)
+
 > **Nota de vigencia (27/11/2026):** la matriz siguiente conserva el corte histórico del incremento 06. Los estados de “pendiente” reflejan la situación anterior a la infraestructura y pruebas finales. La trazabilidad actualizada de criterios SDD y resultados ejecutados está en [08-pruebas/MATRIZ-DE-PRUEBAS.md](../08-pruebas/MATRIZ-DE-PRUEBAS.md) y [09-validacion-atributos-calidad/MATRIZ-VALIDACION.md](../09-validacion-atributos-calidad/MATRIZ-VALIDACION.md).
 
 La matriz original de pruebas refleja el estado previo a la ejecución local en Windows. Se observaron salud, autenticación, rechazo 401, ingesta válida e inválida y consulta HTTP 200; se reportó el mapa satelital funcional. Estos hechos no demuestran todos los criterios ni sustituyen el reporte Pytest final. Las siete pruebas de dominio aprobadas y nueve omitidas corresponden al entorno de preparación. El resultado local final de Pytest y cobertura no fue compartido. Mantener como pendientes las verificaciones específicas no respaldadas y actualizar las SDD cuando existan resultados completos.

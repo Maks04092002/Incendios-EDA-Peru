@@ -1,5 +1,13 @@
 # 09. Validación de atributos de calidad
 
+## Vigencia en PRODUCT-RC3 · 07/12/2026
+
+El cierre de RC3 consolida las pruebas funcionales, mediciones Fase 4 y ensayos históricos. El plan pendiente identifica los ocho escenarios y conserva el estímulo original. 2.000 VUs quedan como objetivo configurado para un entorno autorizado.
+
+[Estado del producto](../ESTADO-PRODUCTO.md) · [Matriz de calidad](MATRIZ-VALIDACION.md) · [Resultados de pruebas](../08-pruebas/RESULTADOS-PRUEBAS.md)
+
+> El texto original que sigue conserva compromisos, fecha y referencias de su corte. Las afirmaciones de estado de ese corte se leen con la nota de vigencia anterior.
+
 ## Estado al 27 de noviembre de 2026
 
 Esta carpeta traduce los escenarios del Sprint 1 a pruebas reproducibles y registra solo evidencia obtenida en el entorno local autorizado. Los scripts k6 están preparados para una progresión hasta 2,000 usuarios virtuales. Se ejecutó el smoke test a 1 VU; no se presentan valores de carga mayores ni capacidad de escalamiento como resultados reales.

@@ -1,0 +1,13 @@
+# Ejemplo para un túnel administrado localmente. Instanciar tras la autorización.
+tunnel: UUID_DEL_TUNEL
+credentials-file: RUTA_PRIVADA_AL_ARCHIVO_JSON_DEL_TUNEL
+ingress:
+  - hostname: rc3.example.invalid
+    service: http://127.0.0.1:38712
+    originRequest:
+      access:
+        required: true
+        teamName: SUBDOMINIO_DEL_EQUIPO_ACCESS
+        audTag:
+          - AUDIENCIA_DE_LA_APLICACION_ACCESS
+  - service: http_status:404

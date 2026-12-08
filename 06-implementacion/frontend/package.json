@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
+    "build:cloudflare": "node scripts/validar-cloudflare.mjs && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",
     "test:coverage": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand --coverage"
@@ -23,6 +24,6 @@
     "babel-jest": "30.2.0",
     "jest": "30.2.0",
     "jest-environment-jsdom": "30.2.0",
-    "vite": "6.4.1"
+    "vite": "6.4.6"
   }
 }

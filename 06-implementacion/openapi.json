@@ -6,6 +6,47 @@
     "version": "0.2.0"
   },
   "paths": {
+    "/api/live": {
+      "get": {
+        "tags": [
+          "M6 Administración"
+        ],
+        "summary": "Live",
+        "operationId": "live_api_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ready": {
+      "get": {
+        "tags": [
+          "M6 Administración"
+        ],
+        "summary": "Ready",
+        "operationId": "ready_api_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Dependencia crítica indisponible"
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "tags": [
@@ -21,8 +62,35 @@
                 "schema": {}
               }
             }
+          },
+          "503": {
+            "description": "Dependencia crítica indisponible"
           }
         }
+      }
+    },
+    "/api/admin/metricas": {
+      "get": {
+        "tags": [
+          "M6 Administración"
+        ],
+        "summary": "Metricas",
+        "operationId": "metricas_api_admin_metricas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/auth/login": {
@@ -53,6 +121,9 @@
               }
             }
           },
+          "429": {
+            "description": "Cuota de autenticación agotada"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -64,6 +135,45 @@
             }
           }
         }
+      }
+    },
+    "/api/auth/cambiar-clave": {
+      "post": {
+        "tags": [
+          "M6 Administración"
+        ],
+        "summary": "Cambiar Clave",
+        "operationId": "cambiar_clave_api_auth_cambiar_clave_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioClave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/vigilancia": {
@@ -196,6 +306,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -243,7 +354,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 64
+                  "maxLength": 64,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -408,7 +520,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 64
+                  "maxLength": 64,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -492,7 +605,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -526,6 +646,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^[^\\x00]+$",
               "title": "Id"
             }
           }
@@ -574,7 +697,10 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256,
+                  "pattern": "^[^\\x00]+$"
                 },
                 {
                   "type": "null"
@@ -592,7 +718,10 @@
                 {
                   "type": "array",
                   "items": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "^[^\\x00]+$"
                   },
                   "maxItems": 100
                 },
@@ -621,6 +750,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -675,7 +805,10 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256,
+                  "pattern": "^[^\\x00]+$"
                 },
                 {
                   "type": "null"
@@ -702,6 +835,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -845,6 +979,9 @@
             "required": true,
             "schema": {
               "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^[^\\x00]+$",
               "title": "Nombre"
             }
           }
@@ -867,6 +1004,102 @@
                 "schema": {}
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/usuarios/{nombre}/revocar-sesiones": {
+      "post": {
+        "tags": [
+          "M6 Administración"
+        ],
+        "summary": "Revocar Sesiones",
+        "operationId": "revocar_sesiones_api_admin_usuarios__nombre__revocar_sesiones_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "nombre",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^[^\\x00]+$",
+              "title": "Nombre"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/usuarios/{nombre}/restablecer-clave": {
+      "post": {
+        "tags": [
+          "M6 Administración"
+        ],
+        "summary": "Restablecer Clave",
+        "operationId": "restablecer_clave_api_admin_usuarios__nombre__restablecer_clave_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "nombre",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^[^\\x00]+$",
+              "title": "Nombre"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NuevaClave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -1070,6 +1303,29 @@
         ],
         "title": "Alerta"
       },
+      "CambioClave": {
+        "properties": {
+          "password_actual": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password Actual"
+          },
+          "password_nueva": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "Password Nueva"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "password_actual",
+          "password_nueva"
+        ],
+        "title": "CambioClave"
+      },
       "Configuracion": {
         "properties": {
           "alertas_demo": {
@@ -1090,6 +1346,7 @@
             "type": "string",
             "maxLength": 64,
             "minLength": 1,
+            "pattern": "^[^\\x00]+$",
             "title": "Usuario"
           },
           "password": {
@@ -1301,6 +1558,22 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Ingesta"
+      },
+      "NuevaClave": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "NuevaClave"
       },
       "NuevoUsuario": {
         "properties": {

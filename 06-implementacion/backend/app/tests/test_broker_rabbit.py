@@ -61,6 +61,27 @@ def test_consumidor_reconecta_ante_fallo_transitorio(monkeypatch):
     assert len(llamadas) == 2
 
 
+def test_consumidor_recupera_eof_pre_negociacion_despues_de_servicio_activo(monkeypatch):
+    class Cerrado(Canal):
+        def start_consuming(self):
+            raise pika.exceptions.ConnectionClosedByBroker(320, 'Reinicio controlado')
+
+    conexiones = iter([Conexion(Cerrado()), None, Conexion(Canal())])
+    intentos = []
+
+    def conectar(_):
+        intentos.append(True)
+        conexion = next(conexiones)
+        if conexion is None:
+            raise pika.exceptions.IncompatibleProtocolError('EOF') from pika.exceptions.StreamLostError('EOF')
+        return conexion
+
+    monkeypatch.setattr(pika, 'BlockingConnection', conectar)
+    monkeypatch.setattr(broker.time, 'sleep', lambda _seconds: None)
+    RabbitMQPublisher('amqp://incendios:demo@localhost/%2F').consumir('persistencia', lambda _evento: None)
+    assert len(intentos) == 3
+
+
 def test_consumidor_confirma_solo_si_handler_finaliza(monkeypatch):
     event = evento_demo()
     body = json.dumps(asdict(event)).encode()

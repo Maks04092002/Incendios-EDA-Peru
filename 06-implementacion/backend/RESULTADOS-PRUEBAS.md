@@ -1,5 +1,9 @@
 # Resultados de pruebas del backend
 
+> **Nota de vigencia · PRODUCT-RC3 · 07/12/2026.** Se preservan las ejecuciones históricas y sus denominadores. La ejecución RC3 aprobó 78 casos de Pytest, con entornos locales controlados. La cobertura debe compararse usando el mismo conjunto instrumentado.
+>
+> [Trazabilidad definitiva](../../../MATRIZ-TRAZABILIDAD-DEFINITIVA.md) · [Actualización y evidencia](../../../INFORME-ACTUALIZACION-DOCUMENTAL.md) · [Manual de operación](../../../MANUAL-DE-USO-Y-OPERACION.md) · [Contratos REST y EDA](../../../referencia-backend/CATALOGO-ENDPOINTS-Y-CONTRATOS.md) · [Original de referencia](../../../historial/794e455-documentacion-original.zip)
+
 Actualizado el 27 de noviembre de 2026. Las evidencias transversales se centralizan en [08-pruebas](../../08-pruebas/RESULTADOS-PRUEBAS.md) y la infraestructura en [07-infraestructura](../../07-infraestructura/RESULTADOS-INFRAESTRUCTURA.md).
 
 ## Ejecución final

@@ -1,10 +1,20 @@
 # 06. Implementación de la arquitectura de software
 
-**Proyecto:** Incendios EDA Perú — IS-488, UNSCH, Sprint 2.  
+> **Estado vigente RC4:** ver [revisión del producto](../ESTADO-PRODUCTO.md). SERFOR, NASA FIRMS y SENAMHI se comprobaron en la instalación local. M6 ofrece restablecimiento asistido por administrador y cambio de clave autenticado. Las frases históricas que presentan estas funciones como pendientes no describen RC4.
+
+## Vigencia en PRODUCT-RC3 · 07/12/2026
+
+El paquete vigente incluye instrucciones relativas a la raíz extraída, dependencias bloqueadas e instalación Windows. La API usa perfiles desarrollo/operacional. Los endpoints se enumeran en el catálogo, y los eventos derivados de M3 usan transactional outbox. Para arranque aislado, consultar el manual incluido en la raíz del paquete.
+
+[Estado del producto](../ESTADO-PRODUCTO.md) · [Guía de despliegue](../operacion/DESPLIEGUE-CLOUDFLARE.md) · [OpenAPI](openapi.json)
+
+> El texto original que sigue conserva compromisos, fecha y referencias de su corte. Las afirmaciones de estado de ese corte se leen con la nota de vigencia anterior.
+
+**Proyecto:** Incendios EDA Perú.
 **Versión:** 0.2.0 — incremento con persistencia PostgreSQL/PostGIS.  
 **Estado:** incremento funcional local validado el 27/11/2026; PostgreSQL/PostGIS, FastAPI, Swagger, autenticación, ingesta demo, consulta, WebGIS, RabbitMQ y Redis comprobados en un entorno aislado. No es un despliegue productivo.
 
-> **Actualización Sprint 2.** Este documento conserva el diseño y las instrucciones del incremento 06. Sus referencias a validaciones “pendientes” describen el estado anterior al cierre. La evidencia vigente está en [07 — Infraestructura](../07-infraestructura/README.md), [08 — Pruebas](../08-pruebas/README.md), [09 — Calidad](../09-validacion-atributos-calidad/README.md) y [ESTADO-SPRINT-2.md](../ESTADO-SPRINT-2.md). El flujo RabbitMQ real, Redis y Jest/Pytest ya fueron ejecutados; NASA FIRMS real, alta disponibilidad, carga superior a 1 VU y usabilidad con personas permanecen pendientes.
+> **Nota de vigencia.** Este documento conserva el diseño y las instrucciones del incremento inicial. Sus referencias a validaciones “pendientes” describen un estado anterior. La evidencia vigente está en [Estado del producto](../ESTADO-PRODUCTO.md), [Infraestructura](../07-infraestructura/README.md), [Pruebas](../08-pruebas/README.md) y [Calidad](../09-validacion-atributos-calidad/README.md).
 
 ## 1. Objetivo y alcance
 
@@ -189,6 +199,8 @@ Los pasos de salud, autenticación, publicación de cuatro eventos (un rechazo) 
 
 Los contratos OpenAPI se generan desde FastAPI y están disponibles en `openapi.json`. Los códigos 401, 403, 404, 422 y 503 tienen significado según la operación; la documentación de respuestas de error se ampliará durante la validación final.
 
+La exportación usa los filtros de la consulta y admite hasta 10 000 filas. Descarga un CSV UTF-8 con BOM y `sep=;` para que Excel en español abra cada campo en su columna. Incluye `fecha_local` y `hora_local` de Perú, coordenadas con cinco decimales, confianza legible y `N/A` en métricas ausentes. Ordena por fecha local y FRP descendentes. Si NASA FIRMS y SERFOR informan el mismo lugar (a cuatro o cinco decimales) el mismo día local, conserva la fila de NASA FIRMS **solo en el archivo exportado**; los registros originales permanecen en la base de datos. La hora `05:00:00Z` de SERFOR se muestra como «No especificada».
+
 ## 7. NASA FIRMS y modo RabbitMQ
 
 La vigilancia de NASA FIRMS comienza al arrancar la API con `NASA_FIRMS_MAP_KEY`. Solicita el producto `VIIRS_NOAA20_NRT` mediante la API por área y conserva los focos dentro del límite peruano. Se mantiene la consulta puntual de uno a cinco días mediante `fuente: nasa` en Swagger. [Integración de NASA FIRMS](../07-infraestructura/INTEGRACION-NASA-FIRMS.md)
@@ -215,7 +227,7 @@ Si `incendios_test` ya existe, omitir `createdb`. Configurar la contraseña del 
 - 07: completar la validación de infraestructura PostgreSQL/PostGIS, analizar índices y consultas mediante EXPLAIN ANALYZE, evaluar conexiones/pool, Redis/caché y comparar rendimiento; configurar broker y servicios en entorno reproducible.
 - RabbitMQ: probar publicación/ACK, fallos, reconexión, DLQ, y estrategia de recuperación tras fallos parciales. El modo local tiene un solo worker y retiene fallos; no constituye una garantía de entrega exactamente una vez. Reprocesamiento manual no implementado.
 - Integrar capas territoriales oficiales y validación científica antes de cualquier uso operativo; las alertas externas no forman parte de este incremento.
-- Administración local: no incluye rate limiting, recuperación de contraseña, HTTPS ni gestión avanzada de sesiones; no exponer públicamente.
+- Administración del incremento 06 histórico: no incluía rate limiting, recuperación de contraseña, HTTPS ni gestión avanzada de sesiones. RC4 incorpora restablecimiento por administrador y revocación de sesiones; HTTPS, límites de acceso y recuperación autónoma por correo requieren configuración y validación antes de exposición pública.
 - WebGIS: funcionamiento satelital reportado por el usuario; adjuntar evidencia final de compilación, revisar interacción, accesibilidad y proveedor de teselas para producción.
 - 08/09: Jest, cobertura correspondiente, CI/CD, pruebas de atributos de calidad (incluida carga k6) y evidencias. No se atribuyen resultados de estas actividades al apartado 06.
 - Actualizar las SDD con los resultados finales cuando se completen las integraciones. Los documentos de diseño del Sprint 1 se conservan como línea base; el ADR registra la sustitución de Leaflet.
@@ -225,3 +237,9 @@ Si `incendios_test` ya existe, omitir `createdb`. Configurar la contraseña del 
 El mismo repositorio PostgreSQL se utilizará en desarrollo y despliegue. Cambiar la conexión mediante `DATABASE_URL` y mantener las migraciones; el proveedor elegido debe soportar PostGIS. Para un servicio administrado, seguir sus requisitos de TLS (p. ej. `sslmode=require` o verificación de certificado según proveedor). No exponer el puerto PostgreSQL a Internet. Configurar un `JWT_SECRET` persistente y `CORS_ORIGINS` con el origen HTTPS real; compilar el frontend con `VITE_API_URL` apuntando al servicio HTTPS. El archivo Compose incluido es solo para desarrollo local; no es el despliegue definitivo. El servicio todavía no está listo para producción: quedan validación real, RabbitMQ, backups/restauración, pooling, control de acceso, observabilidad, caché y validación de calidad. No contiene migración de datos del prototipo local anterior; si ya registraste información que necesites preservar, conserva el respaldo y acuerda una importación específica antes de sustituirlo.
 
 Referencias técnicas oficiales: [Docker PostGIS](https://github.com/postgis/docker-postgis), [índices espaciales](https://postgis.net/documentation/faq/spatial-indexes/) y [transacciones Psycopg](https://www.psycopg.org/psycopg3/docs/basic/transactions.html).
+
+## Vigencia en PRODUCT-RC4
+
+Operar PRODUCT-RC4 con el manual incluido en la raíz de su paquete. El perfil independiente importa una instantánea opcional mediante el subcomando importar-anp y conserva correo deshabilitado durante la revisión.
+
+[Matriz PRODUCT-RC4](../../MATRIZ-ACEPTACION-PRODUCT-RC4.md)

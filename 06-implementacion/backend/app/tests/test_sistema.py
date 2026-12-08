@@ -133,6 +133,26 @@ def test_vigilancia_conserva_snapshot_vigente_y_oculta_el_vencido(sistema_pg):
     fechas[0] += timedelta(hours=1)
     assert vigilancia.estado()['peligro'] is None
 
+
+def test_vigilancia_espera_boletin_vigente_sin_marcar_error(sistema_pg):
+    from datetime import datetime, timedelta, timezone
+    from app.adaptadores.senamhi import BoletinNoVigente
+    from app.infraestructura.vigilancia import Vigilancia
+
+    momento = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
+    vigilancia = Vigilancia(sistema_pg, habilitada=True, reloj=lambda: momento)
+
+    def boletin_anterior():
+        raise BoletinNoVigente('El producto aún corresponde a ayer')
+
+    vigilancia.fuentes['peligro'] = (timedelta(hours=1), boletin_anterior)
+    vigilancia.consultar_si_corresponde('peligro')
+    fuente = vigilancia.estado()['fuentes']['peligro']
+    assert fuente['estado'] == 'pendiente'
+    assert fuente['ultima_consulta'] == momento
+    assert fuente['proxima_consulta'] == momento + timedelta(hours=1)
+    assert vigilancia.estado()['peligro'] is None
+
 def test_vigilancia_nasa_programa_consultas_y_publica_revision(entorno, monkeypatch):
     from datetime import datetime, timedelta, timezone
     from app.adaptadores.fuentes import NASAFirmsAdapter
@@ -186,7 +206,7 @@ def test_filtros_detalle_exportacion(entorno):
     assert c.get('/api/puntos-calor',headers=h,params={'limite':0}).status_code==422
     assert c.get('/api/puntos-calor',headers=h,params={'sur':1,'norte':-1}).status_code==422
     x=c.get('/api/puntos-calor/exportar',headers=h,params={'desde':'2026-11-21T00:00:00Z'})
-    assert x.status_code==200 and len(x.text.splitlines())==3
+    assert x.status_code==200 and len(x.text.splitlines())==4
     assert c.get('/api/capas',headers=h).json()['disponible'] is False
     assert c.get('/api/alertas',headers=h).json()==[]
 
@@ -204,6 +224,54 @@ def test_autorizacion_y_auditoria(entorno):
     assert c.get('/api/puntos-calor',headers=hh).status_code==401
     assert len(c.get('/api/admin/auditoria',headers=h).json())==3
     assert all('hash' not in u for u in c.get('/api/admin/usuarios',headers=h).json())
+
+
+def test_restablecimiento_por_admin_revoca_sesiones(entorno):
+    c,s,h=entorno
+    assert c.post('/api/admin/usuarios',headers=h,json={
+        'usuario':'analista','password':'Clave-anterior-123','rol':'analista'}).status_code==201
+    vieja=c.post('/api/auth/login',json={
+        'usuario':'analista','password':'Clave-anterior-123'}).json()['access_token']
+    hh={'Authorization':'Bearer '+vieja}
+    ruta='/api/admin/usuarios/analista/restablecer-clave'
+    assert c.post(ruta,headers=hh,json={'password':'Nueva-clave-12345'}).status_code==403
+    assert c.post(ruta,json={'password':'Nueva-clave-12345'}).status_code==401
+    invalida=c.post(ruta,headers=h,json={'password':'corta'})
+    assert invalida.status_code==422 and 'corta' not in invalida.text
+    assert c.post('/api/admin/usuarios/no-existe/restablecer-clave',headers=h,
+                  json={'password':'Nueva-clave-12345'}).status_code==404
+    assert c.post(ruta,headers=h,json={'password':'Nueva-clave-12345'}).status_code==204
+    assert c.get('/api/puntos-calor',headers=hh).status_code==401
+    assert c.post('/api/auth/login',json={
+        'usuario':'analista','password':'Clave-anterior-123'}).status_code==401
+    assert c.post('/api/auth/login',json={
+        'usuario':'analista','password':'Nueva-clave-12345'}).status_code==200
+    assert any(a['accion']=='usuario.restablecer_clave' and a['objetivo']=='analista'
+               for a in c.get('/api/admin/auditoria',headers=h).json())
+
+
+def test_cambio_de_clave_propia_revoca_token(entorno):
+    c,s,h=entorno
+    ruta='/api/auth/cambiar-clave'
+    fallida=c.post(ruta,headers=h,json={
+        'password_actual':'no-es-la-clave','password_nueva':'Nueva-clave-12345'})
+    assert fallida.status_code==401
+    assert c.get('/api/puntos-calor',headers=h).status_code==200
+    repetida=c.post(ruta,headers=h,json={
+        'password_actual':'Prueba-local-2026','password_nueva':'Prueba-local-2026'})
+    assert repetida.status_code==422
+    invalida=c.post(ruta,headers=h,json={
+        'password_actual':'Prueba-local-2026','password_nueva':'corta'})
+    assert invalida.status_code==422 and 'corta' not in invalida.text
+    assert c.post(ruta,headers=h,json={
+        'password_actual':'Prueba-local-2026','password_nueva':'Nueva-clave-12345'}).status_code==204
+    assert c.get('/api/puntos-calor',headers=h).status_code==401
+    assert c.post('/api/auth/login',json={
+        'usuario':'admin','password':'Prueba-local-2026'}).status_code==401
+    nueva=c.post('/api/auth/login',json={
+        'usuario':'admin','password':'Nueva-clave-12345'}).json()['access_token']
+    auditoria=c.get('/api/admin/auditoria',headers={'Authorization':'Bearer '+nueva}).json()
+    assert any(a['accion']=='usuario.cambiar_clave' and a['objetivo']=='admin' for a in auditoria)
 
 def test_correlacion_fuera_de_orden(sistema_pg):
     s=sistema_pg

@@ -1,5 +1,8 @@
-const base = import.meta.env?.VITE_API_URL ?? 'http://127.0.0.1:8001';
+const configurada = import.meta.env?.VITE_API_URL?.trim();
+const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+const base = configurada || (local ? 'http://127.0.0.1:8001' : null);
 export async function api(path, token, options={}) {
+  if (!base) throw new Error('La API no está configurada para este despliegue.');
   const headers = {...options.headers};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body) headers['Content-Type'] = 'application/json';

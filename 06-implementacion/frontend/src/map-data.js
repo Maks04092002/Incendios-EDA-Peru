@@ -1,14 +1,14 @@
 export const PERU = [[-81.5, -18.7], [-68.4, 0.1]];
 export const VACIO = { type: 'FeatureCollection', features: [] };
 export const COLORES = {
-  OBSERVADO: '#ed5d31',
-  ALTO: '#ff5b48', MEDIO: '#ffb547', BAJO: '#34d6b0',
-  NO_EVALUADO: '#94a3b8', PENDIENTE: '#a5b4fc'
+  OBSERVADO: '#f6bd70',
+  ALTO: '#f09c91', MEDIO: '#e6c453', BAJO: '#b1d4a5',
+  NO_EVALUADO: '#b1c6cc', PENDIENTE: '#d8c7f4'
 };
 export const NIVELES_PELIGRO = {
-  alto: { nombre: 'Alto', color: '#eac16c' },
-  muy_alto: { nombre: 'Muy alto', color: '#e4914d' },
-  extremo: { nombre: 'Extremo', color: '#d85267' }
+  alto: { nombre: 'Alto', color: '#e0b965' },
+  muy_alto: { nombre: 'Muy alto', color: '#dc9d83' },
+  extremo: { nombre: 'Extremo', color: '#e899ac' }
 };
 
 export function geojson(puntos = [], evaluaciones = []) {

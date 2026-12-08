@@ -22,7 +22,9 @@ export function Fecha({ valor, hora = true }) {
 
 function EstadoFuente({ etiqueta, datos, esperandoBoletin, mostrarConsulta }) {
   const { estado, ultima_actualizacion: actualizada, ultima_consulta: consulta } = datos ?? {};
-  const estadoVisible = esperandoBoletin && estado !== 'actualizando' ? 'En espera' : ESTADOS[estado] ?? 'Sin datos de estado';
+  const estadoVisible = esperandoBoletin && estado === 'pendiente' ? 'Esperando boletín vigente'
+    : esperandoBoletin && estado === 'disponible' ? 'Sin boletín vigente'
+      : ESTADOS[estado] ?? 'Sin datos de estado';
   return <div className="fuente-vigilancia">
     <div><strong>{etiqueta}</strong><span className="fuente-estado" data-estado={estado}>
       {estadoVisible}
@@ -45,7 +47,7 @@ export function Fuentes({ fuentes, boletinVigente }) {
   </div>;
 }
 
-export function ResumenVigilancia({ peligro, estado, totalAvisos }) {
+export function ResumenVigilancia({ peligro, estado, totalAvisos, avisosDisponibles=true, resumenSolo=false }) {
   const zonas = peligro?.zonas ?? [];
   return <div className="panel-resumen">
     <h2>Avisos preventivos</h2>
@@ -56,15 +58,16 @@ export function ResumenVigilancia({ peligro, estado, totalAvisos }) {
           <dd>{zonas.filter(zona => zona.nivel === nivel).length}</dd></div>)}</dl>
         : <p className="estado-vacio">El producto vigente no reporta áreas en los niveles altos.</p>}
       <p className="nota vigencia">Vigente hasta <Fecha valor={peligro.valido_hasta}/> (Perú). Hasta {peligro.limite_por_nivel ?? 12} áreas principales por nivel.</p>
-    </> : <p className="estado-vacio">{estado === 'actualizando' || estado === 'pendiente'
+    </> : <p className="estado-vacio">{estado === 'actualizando'
       ? 'Consultando el producto de SENAMHI.'
+      : estado === 'pendiente' ? 'Esperando el boletín vigente de SENAMHI.'
       : 'El panel no tiene un producto vigente de SENAMHI.'}</p>}
-    <div className="resumen-focos">
+    {!resumenSolo && <div className="resumen-focos">
       <h2>Focos para verificar</h2>
       <p className="nota">Avisos de los últimos dos días</p>
-      <p className="total-focos">{totalAvisos === 100 ? '100+' : totalAvisos}</p>
+      <p className="total-focos" aria-label={avisosDisponibles?undefined:'Sin lectura de avisos'}>{avisosDisponibles?(totalAvisos === 100?'100+':totalAvisos):'—'}</p>
       <a href="#alertas">Consultar avisos de revisión</a>
-    </div>
+    </div>}
   </div>;
 }
 

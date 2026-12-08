@@ -5,7 +5,8 @@ module.exports = {
   moduleNameMapper: {
     '^maplibre-gl$': '<rootDir>/test/maplibreMock.js',
     '^maplibre-gl/dist/maplibre-gl-worker\\.mjs\\?worker&url$': '<rootDir>/test/styleMock.cjs',
-    '\\.css$': '<rootDir>/test/styleMock.cjs'
+    '\\.geojson(?:\\?url)?$': '<rootDir>/test/styleMock.cjs',
+    '\\.(css|webp)$': '<rootDir>/test/styleMock.cjs'
   },
   setupFilesAfterEnv: ['<rootDir>/test/jest.setup.js'],
   testMatch: ['<rootDir>/src/**/*.test.[jt]s?(x)'],

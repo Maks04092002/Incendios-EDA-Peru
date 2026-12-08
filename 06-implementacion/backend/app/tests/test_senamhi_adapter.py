@@ -7,7 +7,7 @@ import pytest
 from shapely.geometry import Point, shape
 
 from app.adaptadores import senamhi
-from app.adaptadores.senamhi import HORA_PERU, SenamhiAdapter
+from app.adaptadores.senamhi import BoletinNoVigente, HORA_PERU, SenamhiAdapter
 
 
 FECHA = '2026-12-03'
@@ -67,7 +67,7 @@ def test_senamhi_informa_dia_sin_areas_elevadas(monkeypatch):
 @pytest.mark.parametrize('reloj', [MEDIODIA - timedelta(days=1), MEDIODIA + timedelta(hours=12)])
 def test_senamhi_rechaza_producto_fuera_del_dia_local(monkeypatch, reloj):
     llamadas = responder(monkeypatch, [area()])
-    with pytest.raises(ValueError, match='fuera de su fecha'):
+    with pytest.raises(BoletinNoVigente, match='fuera de su fecha'):
         SenamhiAdapter(reloj=lambda: reloj).obtener()
     assert len(llamadas) == 1
 

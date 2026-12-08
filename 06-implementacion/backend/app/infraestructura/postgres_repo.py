@@ -1,7 +1,9 @@
 """Persistencia definitiva en PostgreSQL + PostGIS. Sin motor alternativo."""
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from datetime import datetime, timezone
+import os
 import re
 from app.dominio.modelos import DETECTADO, ALERTA, ahora
 
@@ -17,18 +19,53 @@ class PostgresRepository:
         if not re.fullmatch(r'[a-z_][a-z0-9_]{0,62}', schema):
             raise ValueError('Nombre de esquema inválido')
         self.dsn, self.schema = dsn, schema
+        self._transaccion_local = ContextVar('transaccion_local', default=None)
+        self.pool = None
+        maximo = int(os.getenv('DB_POOL_MAX', '0'))
+        if not 0 <= maximo <= 16:
+            raise ValueError('DB_POOL_MAX debe estar entre 0 y 16')
         if migrar:
             self.migrar()
+        if maximo:
+            from psycopg.rows import dict_row
+            from psycopg_pool import ConnectionPool
+            self.pool = ConnectionPool(
+                self.dsn, kwargs={'row_factory': dict_row, 'connect_timeout': 4},
+                min_size=0, max_size=maximo, max_waiting=32, timeout=2,
+                max_idle=60, num_workers=2, check=ConnectionPool.check_connection,
+                open=True, name='eda-runtime',
+            )
+
+    def cerrar(self):
+        if self.pool is not None:
+            self.pool.close(timeout=5)
 
     @contextmanager
     def conexion(self):
+        activa = self._transaccion_local.get()
+        if activa is not None:
+            with activa.transaction():
+                yield activa
+            return
         import psycopg
         from psycopg import sql
         from psycopg.rows import dict_row
-        with psycopg.connect(self.dsn, row_factory=dict_row, connect_timeout=5) as db:
+        conexion = (self.pool.connection() if self.pool is not None
+                    else psycopg.connect(self.dsn, row_factory=dict_row, connect_timeout=5))
+        with conexion as db:
             db.execute(sql.SQL('SET LOCAL search_path TO {}, public').format(sql.Identifier(self.schema)))
             db.execute("SET LOCAL TIME ZONE 'UTC'")
             yield db
+
+    @contextmanager
+    def transaccion_entrega(self):
+        """Mantiene el bloqueo, los efectos y el ACK SQL en una transacción."""
+        with self.conexion() as db:
+            token = self._transaccion_local.set(db)
+            try:
+                yield db
+            finally:
+                self._transaccion_local.reset(token)
 
     def migrar(self):
         from psycopg import sql
@@ -74,9 +111,27 @@ class PostgresRepository:
                 condiciones.append('ST_Intersects(geom,ST_MakeEnvelope(%s,%s,%s,%s,4326))'); params.extend(limites)
         if filtros.get('punto_ids'):
             condiciones.append('punto_id = ANY(%s)'); params.append(list(filtros['punto_ids']))
-        query='SELECT datos FROM registros WHERE '+' AND '.join(condiciones)+' ORDER BY fecha DESC,id LIMIT %s OFFSET %s'
+        query = 'SELECT id,punto_id,fecha,datos FROM registros WHERE ' + ' AND '.join(condiciones)
+        pagina = query + ' ORDER BY fecha DESC,id LIMIT %s OFFSET %s'
+        params.extend([limite, offset])
         with self.conexion() as db:
-            return [self._completar(db,tipo,r['datos']) for r in db.execute(query,(*params,limite,offset))]
+            if tipo == DETECTADO:
+                return [r['datos'] for r in db.execute(pagina, params)]
+            notificaciones = tipo == ALERTA
+            columnas = ',n.alerta_id,n.estado,n.mensaje,n.fecha AS notificada' if notificaciones else ''
+            join = ' LEFT JOIN notificaciones n ON n.alerta_id=pag.id' if notificaciones else ''
+            filas = db.execute(
+                'SELECT pag.datos,p.id IS NOT NULL AS punto_registrado' + columnas +
+                ' FROM (' + pagina + ') pag LEFT JOIN registros p ON p.tipo=%s AND p.id=pag.punto_id' +
+                join + ' ORDER BY pag.fecha DESC,pag.id', (*params, DETECTADO))
+            resultado = []
+            for fila in filas:
+                datos = {**fila['datos'], 'punto_registrado': fila['punto_registrado']}
+                if notificaciones and fila['alerta_id'] is not None:
+                    datos.update(estado=fila['estado'], mensaje=fila['mensaje'],
+                                 fecha_notificacion=_iso(fila['notificada']))
+                resultado.append(datos)
+            return resultado
 
     def obtener(self,tipo,id):
         with self.conexion() as db:
@@ -88,14 +143,25 @@ class PostgresRepository:
 
     def actualizar_config(self,actor,enabled):
         with self.conexion() as db:
-            db.execute('UPDATE configuracion SET alertas_demo=%s WHERE id=1',(enabled,)); self._auditar(db,actor,'configuracion.actualizar','alertas_demo')
-        return self.configuracion()
+            fila = db.execute(
+                'UPDATE configuracion SET alertas_demo=%s, revision=revision+1 '
+                'WHERE id=1 RETURNING alertas_demo', (enabled,),
+            ).fetchone()
+            self._auditar(db,actor,'configuracion.actualizar','alertas_demo')
+        return fila
 
     def _auditar(self,db,actor,accion,objetivo):
         db.execute('INSERT INTO auditoria(actor,accion,objetivo,fecha) VALUES(%s,%s,%s,%s)',(actor,accion,objetivo,datetime.fromisoformat(ahora())))
 
     def usuario(self,nombre):
         with self.conexion() as db: return db.execute('SELECT * FROM usuarios WHERE usuario=%s',(nombre,)).fetchone()
+
+    def sesion_usuario(self, nombre):
+        with self.conexion() as db:
+            return db.execute(
+                'SELECT usuario,rol,activo,token_version FROM usuarios WHERE usuario=%s',
+                (nombre,),
+            ).fetchone()
 
     def crear_usuario(self,nombre,hashed,rol,actor=None,inicial=False):
         from psycopg.errors import UniqueViolation
@@ -113,9 +179,48 @@ class PostgresRepository:
     def editar_usuario(self,actor,nombre,rol,activo):
         if actor==nombre and (rol!='admin' or not activo): raise ValueError('No se permite desactivar o degradar la propia cuenta administrativa')
         with self.conexion() as db:
-            r=db.execute('UPDATE usuarios SET rol=%s,activo=%s WHERE usuario=%s',(rol,activo,nombre))
+            r = db.execute(
+                'UPDATE usuarios SET rol=%s, activo=%s, '
+                'token_version=token_version+(rol<>%s OR activo<>%s)::int WHERE usuario=%s',
+                (rol, activo, rol, activo, nombre),
+            )
             if not r.rowcount: return False
             self._auditar(db,actor,'usuario.actualizar',nombre); return True
+
+    def revocar_sesiones(self, actor, nombre):
+        with self.conexion() as db:
+            fila = db.execute(
+                'UPDATE usuarios SET token_version=token_version+1 WHERE usuario=%s RETURNING token_version',
+                (nombre,),
+            ).fetchone()
+            if fila is None:
+                return False
+            self._auditar(db, actor, 'usuario.revocar_sesiones', nombre)
+            return True
+
+    def restablecer_clave(self, actor, nombre, hashed):
+        with self.conexion() as db:
+            fila = db.execute(
+                'UPDATE usuarios SET hash=%s, token_version=token_version+1 '
+                'WHERE usuario=%s RETURNING usuario',
+                (hashed, nombre),
+            ).fetchone()
+            if fila is None:
+                return False
+            self._auditar(db, actor, 'usuario.restablecer_clave', nombre)
+            return True
+
+    def cambiar_clave(self, nombre, hash_actual, hash_nuevo):
+        with self.conexion() as db:
+            fila = db.execute(
+                'UPDATE usuarios SET hash=%s, token_version=token_version+1 '
+                'WHERE usuario=%s AND hash=%s RETURNING usuario',
+                (hash_nuevo, nombre, hash_actual),
+            ).fetchone()
+            if fila is None:
+                return False
+            self._auditar(db, nombre, 'usuario.cambiar_clave', nombre)
+            return True
 
     def auditoria(self):
         with self.conexion() as db: return [{**r,'fecha':_iso(r['fecha'])} for r in db.execute('SELECT * FROM auditoria ORDER BY id DESC LIMIT 100')]
@@ -165,9 +270,9 @@ class PostgresRepository:
                 """, (fin, proxima, Jsonb(datos), fuente, inicio))
             else:
                 db.execute("""
-                    UPDATE vigilancia_fuentes SET estado = 'error', proxima_consulta = %s
+                    UPDATE vigilancia_fuentes SET estado = %s, proxima_consulta = %s
                     WHERE fuente = %s AND ultima_consulta = %s
-                """, (proxima, fuente, inicio))
+                """, (estado, proxima, fuente, inicio))
 
     def salud(self):
         try:

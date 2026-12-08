@@ -87,7 +87,8 @@ class Evento:
             raise ValueError('Identidad de evento inconsistente')
         if e.correlacion_id != (e.datos['id'] if e.tipo == DETECTADO else e.datos.get('punto_id')):
             raise ValueError('Correlación inconsistente')
-        datetime.fromisoformat(e.ocurrido_en)
+        if datetime.fromisoformat(e.ocurrido_en).tzinfo is None:
+            raise ValueError('El instante del evento requiere zona horaria')
         p = e.datos
         comunes = {'id', 'latitud', 'longitud', 'fecha'}
         adicionales = {DETECTADO: {'fuente','producto','confianza','brillo','frp','original'}, EVALUADO: {'punto_id','version_regla','estado','nivel','solicitar_alerta','contexto','advertencia'}, ALERTA: {'punto_id','evaluacion_id','nivel','advertencia','estado','canal'}}

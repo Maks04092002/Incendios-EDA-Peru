@@ -1,0 +1,25 @@
+http://{$RC3_DOMINIO}:{$RC3_PUERTO_ORIGEN:38712} {
+	bind 127.0.0.1
+	root * {$RC3_DIST}
+	encode zstd gzip
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Content-Security-Policy "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.maptiler.com https://gibs.earthdata.nasa.gov https://tile.openstreetmap.org; connect-src 'self' https://api.maptiler.com https://gibs.earthdata.nasa.gov https://tile.openstreetmap.org https://api.open-meteo.com; worker-src 'self' blob:"
+	}
+	@api path /api/*
+	handle @api {
+		header Cache-Control "no-store"
+		reverse_proxy 127.0.0.1:{$RC3_PUERTO_API:38484} {
+			header_up -Cookie
+			header_up -Cf-Access-Jwt-Assertion
+			header_up -Cf-Access-Authenticated-User-Email
+		}
+	}
+	handle {
+		file_server
+	}
+}
