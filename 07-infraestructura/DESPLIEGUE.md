@@ -1,6 +1,6 @@
 # Despliegue local de infraestructura
 
-Esta guía prepara el entorno local de Sprint 2. No publica servicios en Internet.
+Esta guía describe una configuración local de referencia. Para la instalación local actual, consulte el [README principal](../README.md#ejecución-local). No publica servicios en Internet.
 
 ## Requisitos
 
@@ -100,6 +100,6 @@ docker compose --env-file .env.local -f compose.servicios.yml stop
 
 No elimine volúmenes ni bases existentes desde esta guía.
 
-## Preparación del Sprint 3 en Oracle Cloud
+## Preparación para Cloudflare
 
-Antes de habilitar una URL pública, seleccione la arquitectura de la VM y compruebe que todas las imágenes y dependencias funcionen en ella. La imagen `postgis/postgis:16-3.7` del Compose actual se publica para `linux/amd64`; una VM Ampere A1 requiere PostGIS compatible con ARM64. Prepare la configuración privada de la API, el arranque persistente de la API y sus tres consumidores, el proxy HTTPS y el almacenamiento de PostgreSQL. Finalmente verifique desde otra red `/api/health`, `/docs`, el acceso autenticado, un flujo completo de foco a aviso y la lectura de SENAMHI. Documente la URL y los componentes utilizados para la presentación. [Plataformas de la imagen PostGIS](https://hub.docker.com/v2/repositories/postgis/postgis/tags/16-3.7)
+El frontend está preparado para Cloudflare Pages. La API, los consumidores y los servicios de datos necesitan un servidor permanente y una dirección HTTPS accesible desde Pages. La configuración de publicación y las comprobaciones posteriores están en la [guía de despliegue Cloudflare](../operacion/DESPLIEGUE-CLOUDFLARE.md). Todavía no se ha verificado una URL pública.

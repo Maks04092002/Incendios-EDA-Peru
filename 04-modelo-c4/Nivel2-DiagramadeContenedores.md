@@ -34,9 +34,9 @@ flowchart TB
     Alertas -->|Registra entregas simuladas| DB
 ```
 
-La vigilancia consulta SERFOR cada 15 minutos, NASA FIRMS cada 30 minutos cuando hay una clave configurada y SENAMHI cada hora. Si una consulta falla, programa otro intento a los cinco minutos. La API guarda el estado de las consultas y el producto meteorológico en PostgreSQL. El panel recibe el producto mientras está vigente.
+La vigilancia consulta SERFOR cada 15 minutos, NASA FIRMS cada 30 minutos cuando hay una clave configurada y SENAMHI cada hora. Si una consulta falla, programa otro intento a los cinco minutos; si SENAMHI aún no publica un producto vigente, espera la siguiente consulta programada. La API guarda el estado de las consultas y el producto meteorológico en PostgreSQL. El panel recibe el producto mientras está vigente.
 
-El modo local utiliza `BrokerLocal` con una cola en PostgreSQL y un `WorkerLocal` en el proceso de la API. El despliegue previsto para el Sprint 3 es Oracle Cloud Always Free.
+La instalación local RC4 utiliza RabbitMQ y tres consumidores. El backend también admite un modo local con `BrokerLocal`. Para el despliegue previsto, Cloudflare Pages alojará el WebGIS; la API, los consumidores, PostgreSQL/PostGIS, RabbitMQ y Redis requieren un servidor permanente. La API se publicará mediante HTTPS, por ejemplo con Cloudflare Tunnel. Esta arquitectura es una preparación y aún no tiene una URL pública verificada. Consulte la [guía de despliegue](../operacion/DESPLIEGUE-CLOUDFLARE.md).
 
 ## Relación con los seis módulos
 
