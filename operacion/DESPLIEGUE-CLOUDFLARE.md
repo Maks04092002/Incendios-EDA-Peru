@@ -18,7 +18,30 @@ Cloudflare Pages sirve el frontend estático. La API de este proyecto depende de
 
 ## 1. Servidor de API
 
-Preparar primero una VM o servicio permanente para FastAPI, tres consumidores, PostgreSQL/PostGIS, RabbitMQ y Redis. Usar secretos privados y persistentes para `DATABASE_URL`, `RABBITMQ_URL`, `REDIS_URL`, `JWT_SECRET`, `ADMIN_PASSWORD` y `NASA_FIRMS_MAP_KEY`. En el backend, configurar `APP_PROFILE=operacional`, `VIGILANCIA_AUTOMATICA=1` y `CORS_ORIGINS` con el origen HTTPS exacto de Pages y, si existe, el dominio personalizado. Aplicar migraciones y aprovisionar RabbitMQ antes de arrancar la API y los consumidores. Configurar respaldos y recuperación de PostgreSQL. No exponer PostgreSQL, RabbitMQ ni Redis a Internet.
+Preparar primero un servidor permanente para FastAPI, tres consumidores, PostgreSQL/PostGIS, RabbitMQ y Redis. Las credenciales y direcciones siguientes se configuran como secretos en el servidor, nunca en el frontend ni en Git:
+
+| Variable | Uso |
+|---|---|
+| `APP_PROFILE=operacional`, `BROKER_MODE=rabbitmq`, `DB_AUTO_MIGRATE=0` | Perfil y procesamiento que se utilizarán en la API y los consumidores. |
+| `DATABASE_URL`, `DB_SCHEMA` | Conexión de ejecución a PostgreSQL/PostGIS y esquema de la aplicación. |
+| `MIGRATION_DATABASE_URL` | Conexión con permisos de migración, usada solo durante la preparación y actualización de la base. |
+| `RABBITMQ_URL`, `RABBITMQ_CONSUMER_URL`, `RABBITMQ_HEALTH_URL` | Conexiones para publicar, consumir y comprobar el estado de RabbitMQ. Los consumidores necesitan su propia URL configurada. |
+| `RABBITMQ_PROVISION_URL` | Conexión con permisos para crear la topología AMQP, usada solo durante su aprovisionamiento. |
+| `REDIS_URL` | Conexión privada a Redis. |
+| `JWT_KEYS`, `JWT_ACTIVE_KID` | Claves JWT estables y clave activa. `JWT_KEYS` es un objeto JSON como `{"principal":"VALOR_ALEATORIO_PRIVADO"}`; `JWT_ACTIVE_KID` debe ser `principal`. Cada valor debe contener al menos 32 bytes y generarse de forma aleatoria. `JWT_SECRET` por sí solo no configura el perfil operacional. |
+| `ADMIN_PASSWORD` | Contraseña de 12 a 128 caracteres para crear el administrador inicial; solo se necesita durante el bootstrap. |
+| `NASA_FIRMS_MAP_KEY` | Clave privada de NASA FIRMS para habilitar esa fuente. |
+| `CORS_ORIGINS` | Origen HTTPS exacto de Pages y, si existe, dominio propio; varios orígenes se separan con comas. |
+| `VIGILANCIA_AUTOMATICA=1` | Habilita las consultas programadas a las fuentes. |
+
+Con las dependencias del backend instaladas y las variables de preparación configuradas, ejecutar desde `06-implementacion/backend`:
+
+```bash
+python -m app.operacion migrar --bootstrap-admin
+python -m app.operacion provisionar-rabbitmq
+```
+
+Las migraciones requieren una base preparada con PostGIS y permisos apropiados. Ejecutar el bootstrap del administrador en una instalación nueva y configurar las identidades de ejecución con los permisos necesarios; no dejar credenciales de migración ni de aprovisionamiento en los servicios de ejecución. Después iniciar la API y un consumidor por cada rol `persistencia`, `procesamiento` y `alertas`, supervisados para que reinicien si fallan. El relay y la vigilancia se ejecutan dentro de la API con sus valores predeterminados. Configurar respaldos y recuperación de PostgreSQL. No exponer PostgreSQL, RabbitMQ ni Redis a Internet.
 
 La API puede escuchar en `127.0.0.1:8001` del servidor y publicarse con la plantilla [cloudflared-api.example.yml](cloudflared-api.example.yml). Sustituir el UUID, el archivo privado de credenciales y `api.example.invalid`; crear el hostname DNS correspondiente en Cloudflare. Ejecutar `cloudflared` como servicio supervisado en **ese servidor**, nunca en la PC de desarrollo para el despliegue final. La autenticación JWT de la API permanece activa. Si se usa Cloudflare Access para el API, comprobar también la integración del navegador y CORS antes de habilitarlo.
 
