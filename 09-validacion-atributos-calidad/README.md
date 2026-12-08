@@ -6,7 +6,7 @@ El cierre de RC3 consolida las pruebas funcionales, mediciones Fase 4 y ensayos 
 
 [Estado del producto](../ESTADO-PRODUCTO.md) · [Matriz de calidad](MATRIZ-VALIDACION.md) · [Resultados de pruebas](../08-pruebas/RESULTADOS-PRUEBAS.md)
 
-> El texto original que sigue conserva compromisos, fecha y referencias de su corte. Las afirmaciones de estado de ese corte se leen con la nota de vigencia anterior.
+> La tabla siguiente es histórica. Para el estado vigente de los ocho atributos consulte la [matriz de calidad](MATRIZ-VALIDACION.md) y el [estado del producto](../ESTADO-PRODUCTO.md). Los ensayos posteriores llegaron a 10 usuarios virtuales; el escenario de 2.000 permanece sin ejecutar.
 
 ## Estado al 27 de noviembre de 2026
 

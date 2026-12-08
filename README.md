@@ -89,7 +89,7 @@ cd ../backend
 python -m pytest -q app/tests
 ```
 
-La ejecución local del 8/12/2026 aprobó 99 pruebas backend con PostgreSQL/PostGIS y Redis, y 42 de frontend. Quedaron omitidas 3 pruebas AMQP y 6 de integración REST que requieren entornos aislados. El detalle y los límites están en [Estado del producto](ESTADO-PRODUCTO.md). `VITE_API_URL` debe configurarse en el entorno de compilación de Pages; no se coloca ningún secreto en el frontend.
+La ejecución local del 8/12/2026 aprobó 102 pruebas backend con PostgreSQL/PostGIS, Redis y RabbitMQ aislado, 45 pruebas de frontend y 6 pruebas REST en una API aislada. El detalle y los límites están en [Estado del producto](ESTADO-PRODUCTO.md). `VITE_API_URL` debe configurarse en el entorno de compilación de Pages; no se coloca ningún secreto en el frontend.
 
 ## Resultados de infraestructura
 

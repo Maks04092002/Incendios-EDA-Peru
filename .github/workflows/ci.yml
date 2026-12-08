@@ -1,4 +1,4 @@
-name: Verificación Sprint 2
+name: Verificación del producto
 
 on:
   push:
@@ -16,15 +16,16 @@ jobs:
       DATABASE_URL: postgresql://incendios_ci:ci-postgres-password@127.0.0.1:5432/incendios_ci
       TEST_DATABASE_URL: postgresql://incendios_ci:ci-postgres-password@127.0.0.1:5432/incendios_ci
       TEST_REDIS_URL: redis://127.0.0.1:6379/0
+      TEST_RABBITMQ_URL: amqp://ci:ci-rabbitmq-password@127.0.0.1:5672/ci_tests
       REDIS_URL: redis://127.0.0.1:6379/0
       CACHE_TTL_SECONDS: "15"
       DB_AUTO_MIGRATE: "1"
       DB_SCHEMA: ci_api
       BROKER_MODE: local
-      ADMIN_PASSWORD: Prueba-CI-Sprint2-2026
+      ADMIN_PASSWORD: Prueba-CI-Aislada-2026
       JWT_SECRET: ci-jwt-secret-solo-pruebas-con-longitud-minima-de-32-caracteres
       TEST_ADMIN_USER: admin
-      TEST_ADMIN_PASSWORD: Prueba-CI-Sprint2-2026
+      TEST_ADMIN_PASSWORD: Prueba-CI-Aislada-2026
       API_BASE_URL: http://127.0.0.1:8001
     services:
       postgres:
@@ -80,6 +81,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt -r requirements-infra.txt
 
+      - name: Preparar RabbitMQ aislado para pruebas
+        run: |
+          docker exec ${{ job.services.rabbitmq.id }} rabbitmqctl add_vhost ci_tests
+          docker exec ${{ job.services.rabbitmq.id }} rabbitmqctl set_permissions -p ci_tests ci '.*' '.*' '.*'
+
       - name: Ejecutar Pytest con cobertura
         working-directory: 06-implementacion/backend
         run: |
@@ -115,12 +121,13 @@ jobs:
           npm ci
           npm run test:coverage
           npm run build
+          VITE_API_URL=https://api.cloudflare.com npm run build:cloudflare
 
       - name: Publicar reportes de pruebas
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sprint-2-test-reports
+          name: informes-pruebas
           if-no-files-found: warn
           path: |
             08-pruebas/cobertura

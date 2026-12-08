@@ -1,4 +1,14 @@
-# Resultados de pruebas — 27/11/2026
+# Resultados de pruebas
+
+## Revisión del 8/12/2026
+
+- Pytest: 102 pruebas aprobadas con PostgreSQL/PostGIS, Redis y RabbitMQ. Las tres pruebas AMQP utilizaron un vhost exclusivo que se eliminó al finalizar. No se midió cobertura de backend en esta ejecución; se observaron advertencias de deprecación de Starlette y Pika.
+- Jest de componentes y funciones: 45 pruebas aprobadas, incluidas pruebas nuevas de búsqueda territorial y reintento meteorológico. Las seis pruebas REST se ejecutaron por separado contra una API y un esquema PostgreSQL aislados y aprobaron; se retiró el esquema al finalizar.
+- Cobertura Jest con el conjunto completo de archivos configurado: 70,36 % de sentencias, 63,83 % de ramas, 65,54 % de funciones y 76,41 % de líneas. Es una medición local de frontend que usa componentes simulados; no verifica WebGL ni equivale a una evaluación de usabilidad.
+- La compilación para Cloudflare Pages terminó correctamente con un origen HTTPS de ejemplo, sin probar una API pública real. Vite informó que el paquete del mapa supera 500 kB.
+- Se actualizó CI para crear un vhost RabbitMQ exclusivo, ejecutar la suite AMQP y comprobar la compilación de Cloudflare. Esa modificación aún debe ejecutarse en GitHub Actions.
+
+## Resultados históricos del 27/11/2026
 
 ## Resultado consolidado
 
@@ -26,8 +36,8 @@ Pytest creó esquemas temporales por caso y el test Redis real generó una clave
 
 ## Informes
 
-- [Resumen Jest](cobertura/jest/coverage-summary.json)
-- [Resumen Pytest](cobertura/pytest/coverage-summary.json)
+- [Resumen Jest](cobertura/jest/coverage-summary.json): medición del 8/12/2026.
+- [Resumen Pytest](cobertura/pytest/coverage-summary.json): medición histórica, anterior a esta revisión.
 - Los HTML/LCOV/XML completos son ignorados por Git y se publican como artefactos desde CI.
 
 ## Pendientes

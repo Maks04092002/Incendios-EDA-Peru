@@ -17,8 +17,8 @@ El backend separa dominio, aplicación, adaptadores e infraestructura. RabbitMQ 
 
 ## Verificación de esta revisión
 
-- Pytest con PostgreSQL/PostGIS y Redis locales: **99 aprobadas, 3 omitidas**. Las omitidas requieren un vhost AMQP de pruebas separado; no se ejecutaron contra el vhost operativo.
-- Jest: **42 aprobadas, 6 omitidas**. Las omitidas son integración REST que necesita un entorno de prueba aislado. Las pruebas de navegador incluidas simulan el mapa y no miden WebGL real.
+- Pytest con PostgreSQL/PostGIS, Redis y un vhost RabbitMQ de pruebas aislado: **102 aprobadas**. No se midió cobertura backend en esta ejecución.
+- Jest: **45 pruebas de componentes y funciones aprobadas**; las **6 pruebas REST** también aprobaron en una ejecución separada contra una API y un esquema aislados. La cobertura frontend de sentencias fue **70,36 %**; las pruebas simulan el mapa y no miden WebGL real. Consulte los [resultados detallados](08-pruebas/RESULTADOS-PRUEBAS.md).
 - Compilación Vite local y compilación para Cloudflare aprobadas. La prueba de Cloudflare usó un origen HTTPS de validación; el despliegue real requiere sustituirlo por la API propia. El validador rechaza URL de API ausente, HTTP, localhost y dominios de ejemplo.
 - La observación local del 8/12 mostró SERFOR y NASA FIRMS disponibles. SENAMHI ofrecía un producto fechado el 7/12: no se debe presentar como boletín vigente del día 8/12. Esta revisión diferencia esa espera de un fallo de conexión.
 
@@ -39,4 +39,4 @@ Los resultados anteriores tienen el alcance, fecha y entorno descritos en la [ma
 
 El frontend puede compilarse para **Cloudflare Pages** con `npm run build:cloudflare` y `VITE_API_URL` apuntando al origen HTTPS real. El backend actual necesita un servidor permanente para FastAPI, consumidores, PostgreSQL/PostGIS, RabbitMQ y Redis. La [guía de Cloudflare](operacion/DESPLIEGUE-CLOUDFLARE.md) especifica el orden de instalación, variables privadas y pruebas de aceptación.
 
-**Faltan para publicar:** servidor permanente, dominio HTTPS de API, configuración de Cloudflare Pages, respaldo de la base y comprobación extremo a extremo después de la publicación. La copia local no permanece disponible cuando se apaga la PC. El repositorio de esta revisión no tiene remoto Git configurado; los commits locales deben publicarse en el repositorio elegido antes de conectar Pages.
+**Faltan para publicar:** servidor permanente, dominio HTTPS de API, configuración de Cloudflare Pages, respaldo de la base y comprobación extremo a extremo después de la publicación. La copia local no permanece disponible cuando se apaga la PC. Publique los commits revisados en el repositorio Git antes de conectar Pages.
