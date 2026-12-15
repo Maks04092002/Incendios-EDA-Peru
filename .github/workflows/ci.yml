@@ -27,7 +27,6 @@ jobs:
       TEST_ADMIN_USER: admin
       TEST_ADMIN_PASSWORD: Prueba-CI-Aislada-2026
       API_BASE_URL: http://127.0.0.1:8001
-      CORS_ORIGINS: http://127.0.0.1:4173
     services:
       postgres:
         image: postgis/postgis:16-3.7
@@ -99,7 +98,7 @@ jobs:
           # Redis se valida con Pytest. La integración REST consulta el estado
           # recién persistido por WorkerLocal y usa PostgreSQL directo, para no
           # confundir el TTL cache-aside con un fallo de consistencia eventual.
-          VIGILANCIA_AUTOMATICA=0 REDIS_URL='' python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 > ../../api-ci.log 2>&1 &
+          CORS_ORIGINS=http://127.0.0.1:4173 VIGILANCIA_AUTOMATICA=0 REDIS_URL='' python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 > ../../api-ci.log 2>&1 &
           for intento in {1..30}; do
             if curl --fail --silent http://127.0.0.1:8001/api/health > /dev/null; then
               exit 0
