@@ -7,7 +7,7 @@ La web usa `https://incendios-eda-peru.pages.dev`. La API usa el nombre DNS que 
 1. Activar [Azure para Estudiantes](https://azure.microsoft.com/es-es/free/students/) y abrir [Suscripciones](https://portal.azure.com/#view/Microsoft_Azure_Billing/SubscriptionsBlade) para confirmar que la suscripción está activa. Revisar el crédito y mantener el límite de gasto.
 2. En el portal, crear una **Máquina virtual** Linux con Ubuntu Server 24.04 LTS x64, autenticación por clave SSH y un disco persistente. Usar 2 vCPU y 4 GiB de RAM como punto de partida para la demo, por ejemplo `Standard_B2als_v2` si está disponible. Revisar el estimado total de VM, disco e IP antes de crearla. Este tamaño puede consumir crédito.
 3. Mantener una IP pública estática. En la **Configuración** de esa IP, asignar la etiqueta DNS `incendios-eda-api` si está disponible y copiar el nombre completo que confirme Azure. Permitir entrada TCP 80 y 443 para HTTPS. Limitar TCP 22 a la IP desde la que se administra el servidor.
-4. Conectarse por SSH e instalar [Docker Engine con Compose](https://docs.docker.com/engine/install/ubuntu/) y [Caddy](https://caddyserver.com/docs/install), ambos para Ubuntu. Usar la rama de entrega acordada del repositorio y registrar el commit que se instala.
+4. Conectarse por SSH e instalar [Docker Engine con Compose](https://docs.docker.com/engine/install/ubuntu/) y [Caddy](https://caddyserver.com/docs/install), ambos para Ubuntu. Usar la rama de entrega acordada del repositorio y registrar el commit que se instala. En un servidor nuevo, habilitar Docker y Caddy al arranque con `sudo systemctl enable --now docker caddy`.
 
 [Creación de una VM Linux](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/quick-create-portal) · [Nombre DNS de Azure](https://learn.microsoft.com/en-us/azure/virtual-machines/create-fqdn) · [Tamaños de VM](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/basv2-series) · [Límite de gasto](https://learn.microsoft.com/en-us/azure/billing/billing-spending-limit)
 
@@ -27,9 +27,9 @@ Completar los valores de la plantilla en la VM. Generar un valor independiente p
 dc() { sudo docker compose -f operacion/compose.servidor.yml --env-file operacion/servidor/.env "$@"; }
 dc up -d --wait postgres rabbitmq redis
 dc exec -T postgres sh /opt/incendios/preparar-roles.sh
-dc exec -T rabbitmq sh /opt/incendios/preparar-roles.sh
 dc run --build --rm --no-deps migrar
 dc run --rm --no-deps provisionar-rabbitmq
+dc exec -T rabbitmq sh /opt/incendios/preparar-roles.sh
 dc up -d --wait api persistencia procesamiento alertas
 curl --fail --silent --show-error http://127.0.0.1:8001/api/ready
 ```
@@ -61,7 +61,7 @@ En **Cloudflare → Workers & Pages → incendios-eda-peru → Settings**, actua
 | Directorio de salida | `dist` |
 | `VITE_API_URL` | `https://<nombre DNS completo de Azure>`, sin ruta ni barra final |
 
-Si se usa una vista previa, añadir su origen HTTPS exacto a `CORS_ORIGINS` en la VM y recrear el contenedor `api`. Guardar los cambios de Pages y ejecutar una nueva compilación. [Configuración de Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Control de ramas](https://developers.cloudflare.com/pages/configuration/branch-build-controls/)
+Usar la rama revisada para una vista previa. Añadir su origen HTTPS exacto a `CORS_ORIGINS` junto al origen principal, separados por comas, y recrear el contenedor `api`. Tras comprobar el recorrido, Pages permite elegir esa rama como rama de producción. Las variables de compilación surten efecto en la siguiente publicación. [Configuración de Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Control de ramas](https://developers.cloudflare.com/pages/configuration/branch-build-controls/)
 
 ## 4. Registrar evidencia
 

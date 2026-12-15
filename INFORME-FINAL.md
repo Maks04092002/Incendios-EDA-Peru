@@ -19,7 +19,7 @@ El diseño de contexto, contenedores, componentes y código está disponible en 
 | Unidad e integración | GitHub Actions aprobó 106 pruebas Pytest y la suite Jest con API y datos aislados. |
 | Extremo a extremo | Chromium verificó inicio de sesión, consulta de observaciones, descarga de CSV y cierre de sesión. |
 | Caché | Una prueba local de 30 consultas reportó una reducción del 29,30 % en p95 con Redis. |
-| Escalabilidad | Se mide carga HTTP con k6 y se registra volumen de datos y planes de PostGIS. Las conclusiones se limitan a cada entorno y escenario. |
+| Escalabilidad | Pasaron tres etapas de k6, con un máximo de 50 usuarios virtuales sobre 5.000 puntos sintéticos en PostGIS. Quedan las pruebas de capacidad del servidor público. |
 | Usabilidad | El protocolo y la ficha de observación están preparados. Queda registrar las sesiones con participantes. |
 
 [Ejecución de CI del 14/12](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/49466672779) · [Medición de Redis](07-infraestructura/RESULTADOS-REDIS.md) · [Evidencias y pendientes de la rúbrica](08-pruebas/RUBRICA-ENTREGABLES.md)

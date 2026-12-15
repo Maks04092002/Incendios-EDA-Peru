@@ -1,5 +1,11 @@
 # Resultados de pruebas
 
+## Carga aislada del 15/12/2026
+
+GitHub Actions completó tres etapas k6 de diez segundos con 1, 10 y 50 usuarios virtuales. Cada etapa consultó una página de 100 observaciones sobre un conjunto de 5.000 puntos sintéticos en PostGIS. Pasaron las comprobaciones de respuesta HTTP 200, formato y longitud de página, y los umbrales configurados de la prueba. El artefacto `informes-pruebas` contiene los JSON de k6, el plan SQL y la descripción del entorno.
+
+El ensayo mide una consulta paginada en un runner de GitHub. La carga objetivo de 2.000 usuarios, la capacidad del servidor público y la comparación entre réplicas de consumidores quedan pendientes. [Ejecución y artefactos](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/49468449100)
+
 ## Revisión del 14/12/2026
 
 - Jest: 45 pruebas aprobadas, 6 omitidas y 1 suite omitida por requerir la API aislada. Cobertura frontend: 70,36 % sentencias, 63,83 % ramas, 65,54 % funciones y 76,41 % líneas.

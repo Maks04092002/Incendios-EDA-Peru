@@ -41,7 +41,7 @@ Fecha: ______  Código: ______  Consentimiento: sí / no  Commit: ______  Entorn
 | 0:00–0:40 | Problema y alcance: monitoreo de focos en Perú y condiciones meteorológicas; un foco de calor requiere verificación y no confirma un incendio. Mostrar objetivo y fuentes. |
 | 0:40–1:30 | Arquitectura: React/MapLibre consulta FastAPI; ingesta de SERFOR/NASA FIRMS y consulta SENAMHI; RabbitMQ, consumidores, PostGIS y Redis. Apoyarse en [C4](../04-modelo-c4/Nivel2-DiagramadeContenedores.md). |
 | 1:30–3:00 | Demostración: iniciar sesión con cuenta de prueba; mostrar mapa, filtros, fecha y fuente de una observación; consultar estado y última consulta de SENAMHI; descargar CSV y abrirlo. Indicar si el entorno es local o público y explicar estados sin datos. |
-| 3:00–4:00 | Calidad: mostrar [rúbrica](RUBRICA-ENTREGABLES.md) y [CI del 14/12](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/49466110924): 106 pruebas backend y caso E2E en Chromium. Son resultados de ese workflow, no una garantía del despliegue actual. Carga observada hasta 10 usuarios virtuales; 2.000 es objetivo pendiente. |
+| 3:00–4:00 | Mostrar 106 pruebas backend, el caso E2E en Chromium y las tres pruebas de carga, con un máximo de 50 usuarios virtuales en el laboratorio. Mencionar que el objetivo de 2.000 sigue pendiente. [Resultados](RESULTADOS-PRUEBAS.md) |
 | 4:00–4:40 | Publicación e integración: mostrar frontend en `https://incendios-eda-peru.pages.dev` y, **solo si está conectado y probado**, URL de API HTTPS, login y actualización desde Pages. Si no lo está, indicarlo y demostrar la integración local. |
 | 4:40–5:00 | Cierre: mencionar estado de SENAMHI, evaluación experimental, pendientes de usabilidad y disponibilidad; mostrar repositorio y documentación. |
 

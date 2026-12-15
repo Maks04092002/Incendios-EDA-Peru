@@ -49,9 +49,9 @@ jobs:
           set -eu
           docker compose --env-file "$CONFIG_PATH" up -d --wait postgres rabbitmq redis
           docker compose --env-file "$CONFIG_PATH" exec -T postgres sh /opt/incendios/preparar-roles.sh
-          docker compose --env-file "$CONFIG_PATH" exec -T rabbitmq sh /opt/incendios/preparar-roles.sh
           docker compose --env-file "$CONFIG_PATH" run --build --rm --no-deps migrar
           docker compose --env-file "$CONFIG_PATH" run --rm --no-deps provisionar-rabbitmq
+          docker compose --env-file "$CONFIG_PATH" exec -T rabbitmq sh /opt/incendios/preparar-roles.sh
           docker compose --env-file "$CONFIG_PATH" up -d --wait api persistencia procesamiento alertas
 
       - name: Comprobar consumidores RabbitMQ
