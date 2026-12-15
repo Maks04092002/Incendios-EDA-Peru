@@ -4,7 +4,7 @@
 
 **Estudiante:** Maks Brayan Tanta Chala
 
-**Docente:** Lizbeth Jaico
+**Docente:** Ing. Richard Zapata Casaverde
 
 **Fecha de verificación del despliegue:** 15 de diciembre de 2026
 
