@@ -1,5 +1,9 @@
 # Resultados de pruebas
 
+## Arranque del servidor del 15/12/2026
+
+El [ensayo de Docker Compose](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/49469450414) inició FastAPI en perfil operacional, PostGIS, Redis y tres consumidores RabbitMQ en GitHub Actions. Verificó `/api/live`, `/api/ready`, CORS para un origen de prueba, rechazo sin sesión, inicio de sesión y persistencia de cuatro focos demo con al menos una evaluación. El siguiente ensayo corresponde a la VM con HTTPS y al navegador desde Pages.
+
 ## Carga aislada del 15/12/2026
 
 GitHub Actions completó tres etapas k6 de diez segundos con 1, 10 y 50 usuarios virtuales. Cada etapa consultó una página de 100 observaciones sobre un conjunto de 5.000 puntos sintéticos en PostGIS. Pasaron las comprobaciones de respuesta HTTP 200, formato y longitud de página, y los umbrales configurados de la prueba. El artefacto `informes-pruebas` contiene los JSON de k6, el plan SQL y la descripción del entorno.
