@@ -1,6 +1,6 @@
 # Backend en Azure y frontend en Cloudflare Pages
 
-La web usa `https://incendios-eda-peru.pages.dev`. La API usa el nombre DNS que Azure asigna a la IP pública de la VM, por ejemplo `incendios-eda-api.<region>.cloudapp.azure.com`. Caddy publica HTTPS y reenvía las solicitudes a FastAPI en el puerto local 8001.
+La web pública usa [incendiosedaperu.dev](https://incendiosedaperu.dev/) y la API usa `https://incendios-eda-api.northcentralus.cloudapp.azure.com`. Caddy publica HTTPS y reenvía las solicitudes a FastAPI en el puerto local 8001. El backend se instaló desde el commit `f21d731`. [Disponibilidad de la API](https://incendios-eda-api.northcentralus.cloudapp.azure.com/api/ready)
 
 ## 1. Preparar la VM
 
@@ -21,7 +21,7 @@ cp -n operacion/servidor/.env.example operacion/servidor/.env
 chmod 600 operacion/servidor/.env
 ```
 
-Completar los valores de la plantilla en la VM. Generar un valor independiente por secreto de infraestructura con `openssl rand -hex 32`, conservar una copia privada del material JWT y definir una clave inicial para el administrador. Para Pages, usar `CORS_ORIGINS=https://incendios-eda-peru.pages.dev`. Habilitar la vigilancia automática y configurar la clave NASA FIRMS en el servidor si está disponible. Si se importarán datos locales, planificar primero la restauración del respaldo en una base aislada y su validación.
+Completar los valores de la plantilla en la VM. Generar un valor independiente por secreto de infraestructura con `openssl rand -hex 32`, conservar una copia privada del material JWT y definir una clave inicial para el administrador. Para aceptar el dominio propio y el enlace de Pages, usar `CORS_ORIGINS=https://incendiosedaperu.dev,https://incendios-eda-peru.pages.dev`. Habilitar la vigilancia automática y configurar la clave NASA FIRMS en el servidor si está disponible. Si se importarán datos locales, planificar primero la restauración del respaldo en una base aislada y su validación.
 
 ```bash
 dc() { sudo docker compose -f operacion/compose.servidor.yml --env-file operacion/servidor/.env "$@"; }

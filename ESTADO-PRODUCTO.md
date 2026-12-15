@@ -37,6 +37,6 @@ Los resultados anteriores tienen el alcance, fecha y entorno descritos en la [ma
 
 ## Preparación de despliegue
 
-El frontend responde en [Cloudflare Pages](https://incendios-eda-peru.pages.dev/). El 15/12 la dirección de la API del túnel temporal había dejado de resolver. El backend necesita un servidor para FastAPI, consumidores, PostgreSQL/PostGIS, RabbitMQ y Redis. La [guía de Azure y Cloudflare Pages](operacion/DESPLIEGUE-AZURE.md) describe la instalación y las pruebas.
+El frontend está publicado en [incendiosedaperu.dev](https://incendiosedaperu.dev/) mediante Cloudflare Pages. El backend opera en Azure con FastAPI, PostgreSQL/PostGIS, Redis y RabbitMQ. El 15/12 se comprobó el inicio de sesión desde el dominio y la [disponibilidad de los servicios](https://incendios-eda-api.northcentralus.cloudapp.azure.com/api/ready). [Guía de despliegue](operacion/DESPLIEGUE-AZURE.md) · [Informe final](INFORME-FINAL.md)
 
 Para recuperar el acceso público quedan la VM de Azure, su nombre DNS con HTTPS, los respaldos de base de datos y la comprobación del recorrido desde Pages.

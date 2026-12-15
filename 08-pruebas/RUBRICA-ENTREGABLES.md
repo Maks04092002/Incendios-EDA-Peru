@@ -13,14 +13,14 @@ Estado revisado el 15/12/2026. «Parcial» indica que queda la prueba o evidenci
 | 7 | Interfaz y experiencia de usuario | Parcial | El E2E verifica el recorrido principal. Está preparado el [protocolo de evaluación](USABILIDAD-Y-SUSTENTACION.md); quedan las sesiones con participantes y sus resultados. |
 | 8 | Escalabilidad del frontend y backend | Parcial | Build Cloudflare aprobado y carga de lectura HTTP hasta 50 usuarios virtuales en CI. Queda medir la capacidad del servidor público y comparar réplicas de consumidores. |
 | 9 | Escalabilidad de base de datos | Verificada en laboratorio | PostGIS ejecutó la consulta paginada con 5.000 puntos sintéticos. El plan de ejecución y los buffers están en [los artefactos de CI](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/49468449100). |
-| 10 | Dominio/subdominio, DNS y CDN | Verificado en el frontend | Pages sirve `incendios-eda-peru.pages.dev` por HTTPS. El 15/12 devolvió HTTP 200 desde Cloudflare. Para integrar el backend público queda configurar el [subdominio de Azure](../operacion/DESPLIEGUE-AZURE.md). |
+| 10 | Dominio/subdominio, DNS y CDN | Verificado en producción | [incendiosedaperu.dev](https://incendiosedaperu.dev/) está activo por HTTPS en Pages. El registro CNAME apunta a Pages con el proxy de Cloudflare habilitado. Se confirmó el inicio de sesión desde el dominio con la API de Azure. |
 | 11 | Implementación de caché | Implementado y medido | Redis cache-aside. Ensayo de 30 lecturas: media −34,66 % y p95 −29,30 %; resultado acotado al entorno local. |
-| 12 | CI/CD | Parcial | GitHub Actions verifica la aplicación y el [arranque integral del servidor](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/49469450414). Queda conectar Pages a la VM y definir el proceso de publicación del backend. |
+| 12 | CI/CD | CI y publicación del frontend verificadas | GitHub Actions verifica la aplicación y el [arranque integral del servidor](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/49469450414). Pages despliega el frontend desde Git. La publicación del backend en Azure se hizo manualmente. |
 | 13 | Pruebas de carga k6 | Verificadas hasta 50 VUs | Pasaron 1, 10 y 50 usuarios virtuales en [CI aislado](RESULTADOS-PRUEBAS.md#carga-aislada-del-15122026). Queda el escenario objetivo de 2.000 VUs. |
 | 14 | Código fuente y base de datos en GitHub | Implementado | Código y scripts/migraciones versionados. No se suben datos operativos ni credenciales al repositorio. |
 | 15 | Informe final | Documentado | El [informe final](../INFORME-FINAL.md) reúne problema, alcance, diseño, pruebas y operación. Las mediciones detalladas están en el [informe de calidad](../09-validacion-atributos-calidad/INFORME-FINAL.md). |
 | 16 | Presentación y dominio del tema | Guion preparado | El [guion de cinco minutos](USABILIDAD-Y-SUSTENTACION.md#guion-de-sustentación-de-cinco-minutos) indica qué demostrar. La sustentación se acredita con la exposición. |
 
-## Siguiente hito de publicación
+## Evidencia del despliegue público
 
-Instalar FastAPI, PostgreSQL/PostGIS, Redis, RabbitMQ y consumidores en una VM Linux. Conectar Pages al subdominio HTTPS de Azure mediante `VITE_API_URL` y comprobar CORS, inicio de sesión y `/api/ready`. Registrar la evidencia en la [guía de publicación](../operacion/DESPLIEGUE-AZURE.md).
+El 15/12/2026 se comprobó el dominio HTTPS en Cloudflare Pages, el origen autorizado en la API de Azure y el inicio de sesión desde la web. El estado de PostgreSQL/PostGIS, Redis, RabbitMQ y los consumidores se verificó mediante [`/api/ready`](https://incendios-eda-api.northcentralus.cloudapp.azure.com/api/ready). [Informe final](../INFORME-FINAL.md) · [Guía de Azure](../operacion/DESPLIEGUE-AZURE.md)

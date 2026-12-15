@@ -1,6 +1,6 @@
 # Despliegue de Incendios EDA Perú
 
-El frontend está publicado en [Cloudflare Pages](https://incendios-eda-peru.pages.dev/). El 15/12/2026 devolvió HTTP 200, pero la dirección temporal de la API configurada en esa compilación ya no resolvía. Para recuperar el acceso público, primero se necesita una API disponible por HTTPS. La ruta prevista es [Azure para Estudiantes y Cloudflare Pages](DESPLIEGUE-AZURE.md).
+[incendiosedaperu.dev](https://incendiosedaperu.dev/) es el dominio público del frontend en Cloudflare Pages. El CNAME del dominio apunta a `incendios-eda-peru.pages.dev` con el proxy de Cloudflare habilitado. La API de producción se ejecuta en Azure y responde por HTTPS. [Configuración de Azure y Pages](DESPLIEGUE-AZURE.md)
 
 ## Arquitectura de destino
 
