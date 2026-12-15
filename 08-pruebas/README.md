@@ -4,7 +4,7 @@ Este apartado reúne la evidencia reproducible de pruebas del producto. Las prue
 
 ## Revisión vigente
 
-Consulte los [resultados del 8/12/2026](RESULTADOS-PRUEBAS.md), la [revisión de los 16 criterios de entrega](RUBRICA-ENTREGABLES.md) y el [estado del producto](../ESTADO-PRODUCTO.md) para los resultados, limitaciones y pendientes actuales. Los resultados fechados más abajo se conservan como historial y no son la cobertura actual.
+Consulte los [resultados de pruebas](RESULTADOS-PRUEBAS.md), la [revisión de los 16 criterios de entrega](RUBRICA-ENTREGABLES.md) y el [estado del producto](../ESTADO-PRODUCTO.md).
 
 ## Ejecución local
 
@@ -27,7 +27,7 @@ npm run test:e2e
 
 Las pruebas Pytest crean y eliminan únicamente esquemas `test_<uuid>`. Las pruebas Jest de integración requieren una API ya iniciada sobre un esquema aislado. Si `API_BASE_URL` no está definida, esa suite se omite para permitir pruebas unitarias sin servicios externos.
 
-El recorrido Playwright requiere la API de prueba y el frontend compilado con `VITE_API_URL` apuntando a dicha API. GitHub Actions prepara ese entorno y comprueba login, consulta, exportación CSV y salida de sesión; su resultado queda pendiente de observarse después de integrar esta revisión.
+El recorrido Playwright requiere la API de prueba y el frontend compilado con `VITE_API_URL` apuntando a dicha API. La ejecución del 14/12 aprobó el inicio de sesión, la consulta, la descarga CSV y el cierre de sesión en Chromium. [Ejecución en GitHub Actions](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/49466672779)
 
 ## Resultados de la ejecución del 27/11/2026
 
@@ -49,6 +49,7 @@ El 4/12/2026, Newman aprobó las 16 solicitudes y 16 aserciones de la colección
 
 - [Plan de pruebas](PLAN-DE-PRUEBAS.md)
 - [Matriz de pruebas](MATRIZ-DE-PRUEBAS.md)
+- [Protocolo de usabilidad y guion de sustentación](USABILIDAD-Y-SUSTENTACION.md)
 - [Resultados](RESULTADOS-PRUEBAS.md)
 - [Colección Postman](postman/Incendios-EDA-Peru.postman_collection.json)
 - [Entorno Postman de ejemplo](postman/Incendios-EDA-Peru.local.example.postman_environment.json)

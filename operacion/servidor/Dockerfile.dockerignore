@@ -1,0 +1,7 @@
+**
+!requirements-lock.txt
+!app/
+!app/**
+app/tests/
+**/__pycache__/
+**/*.pyc

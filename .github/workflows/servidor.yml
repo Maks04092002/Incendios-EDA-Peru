@@ -1,0 +1,152 @@
+name: Verificación del servidor
+
+on:
+  push:
+    paths:
+      - '.github/workflows/servidor.yml'
+      - 'operacion/compose.servidor.yml'
+      - 'operacion/servidor/**'
+      - '06-implementacion/backend/**'
+  pull_request:
+    paths:
+      - '.github/workflows/servidor.yml'
+      - 'operacion/compose.servidor.yml'
+      - 'operacion/servidor/**'
+      - '06-implementacion/backend/**'
+
+permissions:
+  contents: read
+
+jobs:
+  servidor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: incendios-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_FILE: operacion/compose.servidor.yml
+      CONFIG_PATH: ${{ runner.temp }}/incendios-servidor.env
+      VIGILANCIA_AUTOMATICA: '0'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Crear configuración privada temporal
+        shell: bash
+        run: |
+          set -eu
+          umask 077
+          for clave in PG_MIGRATION_PASSWORD PG_RUNTIME_PASSWORD RABBITMQ_PROVISION_PASSWORD \
+            RABBITMQ_PUBLISH_PASSWORD RABBITMQ_HEALTH_PASSWORD RABBITMQ_PERSISTENCIA_PASSWORD \
+            RABBITMQ_PROCESAMIENTO_PASSWORD RABBITMQ_ALERTAS_PASSWORD REDIS_PASSWORD ADMIN_PASSWORD; do
+            printf '%s=%s\n' "$clave" "$(openssl rand -hex 24)" >> "$CONFIG_PATH"
+          done
+          printf "JWT_KEYS='{\"ci\":\"%s\"}'\n" "$(openssl rand -hex 32)" >> "$CONFIG_PATH"
+          printf 'JWT_ACTIVE_KID=ci\nPUERTO_API=8001\nVIGILANCIA_AUTOMATICA=0\nCORS_ORIGINS=https://ci.pages.dev\n' >> "$CONFIG_PATH"
+
+      - name: Iniciar infraestructura y aprovisionar
+        shell: bash
+        run: |
+          set -eu
+          docker compose --env-file "$CONFIG_PATH" up -d --wait postgres rabbitmq redis
+          docker compose --env-file "$CONFIG_PATH" exec -T postgres sh /opt/incendios/preparar-roles.sh
+          docker compose --env-file "$CONFIG_PATH" exec -T rabbitmq sh /opt/incendios/preparar-roles.sh
+          docker compose --env-file "$CONFIG_PATH" run --build --rm --no-deps migrar
+          docker compose --env-file "$CONFIG_PATH" run --rm --no-deps provisionar-rabbitmq
+          docker compose --env-file "$CONFIG_PATH" up -d --wait api persistencia procesamiento alertas
+
+      - name: Comprobar consumidores RabbitMQ
+        shell: bash
+        run: |
+          set -eu
+          for intento in $(seq 1 30); do
+            colas="$(docker compose --env-file "$CONFIG_PATH" exec -T rabbitmq gosu rabbitmq rabbitmqctl list_queues -p incendios name consumers)"
+            completos=1
+            for rol in persistencia procesamiento alertas; do
+              if ! printf '%s\n' "$colas" | awk -v nombre="incendios.$rol" '$1 == nombre && $2 >= 1 { encontrado=1 } END { exit !encontrado }'; then
+                completos=0
+              fi
+            done
+            if [ "$completos" = 1 ]; then
+              echo 'Tres colas tienen consumidores activos'
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'No se registraron los tres consumidores'
+          exit 1
+
+      - name: Comprobar salud y autenticación
+        shell: bash
+        run: |
+          set -eu
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8001/api/ready >/dev/null
+          curl --fail --silent http://127.0.0.1:8001/api/live >/dev/null
+          export SMOKE_PASSWORD="$(sed -n 's/^ADMIN_PASSWORD=//p' "$CONFIG_PATH")"
+          python - <<'PY'
+          import json, os, time, urllib.error, urllib.parse, urllib.request
+          base = 'http://127.0.0.1:8001'
+          origin = 'https://ci.pages.dev'
+          request = urllib.request.Request(base + '/api/ingesta', method='OPTIONS', headers={
+              'Origin': origin, 'Access-Control-Request-Method': 'POST',
+              'Access-Control-Request-Headers': 'authorization,content-type',
+          })
+          with urllib.request.urlopen(request) as response:
+              assert response.headers.get('Access-Control-Allow-Origin') == origin
+          try:
+              urllib.request.urlopen(base + '/api/puntos-calor')
+              raise AssertionError('La consulta sin sesión debe ser rechazada')
+          except urllib.error.HTTPError as e:
+              assert e.code == 401, e.code
+          request = urllib.request.Request(base + '/api/auth/login',
+              data=json.dumps({'usuario': 'admin', 'password': os.environ['SMOKE_PASSWORD']}).encode(),
+              headers={'Content-Type': 'application/json'}, method='POST')
+          with urllib.request.urlopen(request) as response:
+              token = json.load(response)['access_token']
+          request = urllib.request.Request(base + '/api/puntos-calor?limite=1',
+              headers={'Authorization': 'Bearer ' + token})
+          with urllib.request.urlopen(request) as response:
+              assert isinstance(json.load(response), list)
+          request = urllib.request.Request(base + '/api/ingesta', method='POST',
+              data=json.dumps({'fuente': 'demo', 'dias': 1}).encode(),
+              headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+          with urllib.request.urlopen(request) as response:
+              assert response.status == 202
+              reporte = json.load(response)
+              assert reporte['publicados'] == 4 and reporte['fallos_publicacion'] == 0
+          for _ in range(60):
+              request = urllib.request.Request(base + '/api/puntos-calor?fuente=FIXTURE_DEMO&limite=100',
+                  headers={'Authorization': 'Bearer ' + token})
+              with urllib.request.urlopen(request) as response:
+                  puntos = json.load(response)
+              if len(puntos) >= 4:
+                  params = urllib.parse.urlencode([('punto_ids', p['id']) for p in puntos])
+                  request = urllib.request.Request(base + '/api/evaluaciones?' + params,
+                      headers={'Authorization': 'Bearer ' + token})
+                  with urllib.request.urlopen(request) as response:
+                      evaluaciones = json.load(response)
+                  if evaluaciones:
+                      break
+              time.sleep(1)
+          else:
+              raise AssertionError('La ingesta demo no completó persistencia y evaluación en 60 segundos')
+          print('Salud, CORS, acceso y flujo RabbitMQ de prueba verificados')
+          PY
+
+      - name: Mostrar estado tras un fallo
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f "$CONFIG_PATH" ]; then
+            echo 'Servicios activos:'
+            docker compose --env-file "$CONFIG_PATH" ps --services --filter status=running || true
+            echo 'Servicios detenidos:'
+            docker compose --env-file "$CONFIG_PATH" ps --services --filter status=exited || true
+          fi
+
+      - name: Retirar entorno temporal
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$CONFIG_PATH" ]; then
+            docker compose --env-file "$CONFIG_PATH" down --volumes --remove-orphans
+            rm -f "$CONFIG_PATH"
+          fi

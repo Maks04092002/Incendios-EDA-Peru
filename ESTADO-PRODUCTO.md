@@ -1,6 +1,6 @@
 # Estado del producto RC4
 
-**Revisión:** 8 de diciembre de 2026. **Alcance:** código y entorno local. Todavía no existe una instalación pública de esta revisión.
+El estado funcional se documentó el 8 de diciembre de 2026. Los [resultados de CI](08-pruebas/RESULTADOS-PRUEBAS.md) incorporan las comprobaciones posteriores y la [rúbrica](08-pruebas/RUBRICA-ENTREGABLES.md) reúne las evidencias y los pendientes.
 
 ## Módulos y flujo
 
@@ -37,6 +37,6 @@ Los resultados anteriores tienen el alcance, fecha y entorno descritos en la [ma
 
 ## Preparación de despliegue
 
-El frontend puede compilarse para **Cloudflare Pages** con `npm run build:cloudflare` y `VITE_API_URL` apuntando al origen HTTPS real. El backend actual necesita un servidor permanente para FastAPI, consumidores, PostgreSQL/PostGIS, RabbitMQ y Redis. La [guía de Cloudflare](operacion/DESPLIEGUE-CLOUDFLARE.md) especifica el orden de instalación, variables privadas y pruebas de aceptación.
+El frontend responde en [Cloudflare Pages](https://incendios-eda-peru.pages.dev/). El 15/12 la dirección de la API del túnel temporal había dejado de resolver. El backend necesita un servidor para FastAPI, consumidores, PostgreSQL/PostGIS, RabbitMQ y Redis. La [guía de Azure y Cloudflare Pages](operacion/DESPLIEGUE-AZURE.md) describe la instalación y las pruebas.
 
-**Faltan para publicar:** servidor permanente, dominio HTTPS de API, configuración de Cloudflare Pages, respaldo de la base y comprobación extremo a extremo después de la publicación. La copia local no permanece disponible cuando se apaga la PC. Publique los commits revisados en el repositorio Git antes de conectar Pages.
+Para recuperar el acceso público quedan la VM de Azure, su nombre DNS con HTTPS, los respaldos de base de datos y la comprobación del recorrido desde Pages.

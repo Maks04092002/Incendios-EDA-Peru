@@ -1,13 +1,13 @@
-# Preparación de RC4 para Cloudflare
+# Despliegue de Incendios EDA Perú
 
-**Estado:** configuración de frontend preparada; no hay despliegue público ni servidor de API asignado. La instalación local de Windows no es un origen permanente.
+El frontend está publicado en [Cloudflare Pages](https://incendios-eda-peru.pages.dev/). El 15/12/2026 devolvió HTTP 200, pero la dirección temporal de la API configurada en esa compilación ya no resolvía. Para recuperar el acceso público, primero se necesita una API disponible por HTTPS. La ruta prevista es [Azure para Estudiantes y Cloudflare Pages](DESPLIEGUE-AZURE.md).
 
 ## Arquitectura de destino
 
 ```mermaid
 flowchart LR
   U[Usuario] --> P[Cloudflare Pages: React y MapLibre]
-  P -->|HTTPS| A[api.dominio: Cloudflare Tunnel]
+  P -->|HTTPS| A[Subdominio de API y Caddy]
   A --> V[Servidor permanente: FastAPI y consumidores]
   V --> D[(PostgreSQL / PostGIS)]
   V --> Q[(RabbitMQ)]
@@ -43,7 +43,7 @@ python -m app.operacion provisionar-rabbitmq
 
 Las migraciones requieren una base preparada con PostGIS y permisos apropiados. Ejecutar el bootstrap del administrador en una instalación nueva y configurar las identidades de ejecución con los permisos necesarios; no dejar credenciales de migración ni de aprovisionamiento en los servicios de ejecución. Después iniciar la API y un consumidor por cada rol `persistencia`, `procesamiento` y `alertas`, supervisados para que reinicien si fallan. El relay y la vigilancia se ejecutan dentro de la API con sus valores predeterminados. Configurar respaldos y recuperación de PostgreSQL. No exponer PostgreSQL, RabbitMQ ni Redis a Internet.
 
-La API puede escuchar en `127.0.0.1:8001` del servidor y publicarse con la plantilla [cloudflared-api.example.yml](cloudflared-api.example.yml). Sustituir el UUID, el archivo privado de credenciales y `api.example.invalid`; crear el hostname DNS correspondiente en Cloudflare. Ejecutar `cloudflared` como servicio supervisado en **ese servidor**, nunca en la PC de desarrollo para el despliegue final. La autenticación JWT de la API permanece activa. Si se usa Cloudflare Access para el API, comprobar también la integración del navegador y CORS antes de habilitarlo.
+Azure permite asignar un nombre DNS a la IP pública de la VM y publicar la API por HTTPS con Caddy. Si el proyecto cuenta con un dominio administrado en Cloudflare, también puede usar un túnel con nombre mediante [cloudflared-api.example.yml](cloudflared-api.example.yml), ejecutado como servicio en la VM. La autenticación JWT permanece activa en ambos casos.
 
 ## 2. Cloudflare Pages
 
@@ -67,4 +67,4 @@ Configurar `VITE_API_URL` también en los despliegues de vista previa, o desacti
 4. Reiniciar el servidor y comprobar que la ingesta automática vuelve a funcionar sin la PC.
 5. Guardar el enlace público, proveedor, configuración y evidencia de integración para la entrega del producto.
 
-El perfil `operacional` no publica Swagger. Si la presentación exige Swagger, habilitar una instancia de demostración restringida y documentar su URL; no exponer documentación administrativa sin control de acceso. El despliegue completo queda pendiente del servidor, dominio y cuenta Cloudflare reales.
+Para mostrar Swagger en la sustentación, usar el entorno local de la demostración. El despliegue público queda pendiente de una VM operativa con HTTPS y de validar el recorrido desde Pages.

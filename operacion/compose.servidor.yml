@@ -1,0 +1,167 @@
+name: incendios-servidor
+
+x-backend: &backend
+  image: ${COMPOSE_PROJECT_NAME:-incendios-servidor}-backend:local
+  build:
+    context: ../06-implementacion/backend
+    dockerfile: ../../operacion/servidor/Dockerfile
+  platform: linux/amd64
+  init: true
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  stop_grace_period: 35s
+  logging: &logs
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-runtime: &runtime
+  <<: *backend
+  restart: unless-stopped
+  depends_on:
+    postgres: {condition: service_healthy}
+    rabbitmq: {condition: service_healthy}
+
+x-entorno-runtime: &entorno-runtime
+  APP_PROFILE: operacional
+  DB_AUTO_MIGRATE: "0"
+  DB_SCHEMA: incendios
+  DB_POOL_MAX: "4"
+  DATABASE_URL: postgresql://incendios_runtime:${PG_RUNTIME_PASSWORD:?Configura PG_RUNTIME_PASSWORD}@postgres:5432/incendios
+  BROKER_MODE: rabbitmq
+  RABBITMQ_DECLARE_TOPOLOGY: "0"
+  RABBITMQ_URL: amqp://incendios_publicador:${RABBITMQ_PUBLISH_PASSWORD:?Configura RABBITMQ_PUBLISH_PASSWORD}@rabbitmq:5672/incendios
+  RABBITMQ_HEALTH_URL: amqp://incendios_diagnostico:${RABBITMQ_HEALTH_PASSWORD:?Configura RABBITMQ_HEALTH_PASSWORD}@rabbitmq:5672/incendios
+  JWT_KEYS: ${JWT_KEYS:?Configura JWT_KEYS}
+  JWT_ACTIVE_KID: ${JWT_ACTIVE_KID:?Configura JWT_ACTIVE_KID}
+  JWT_ISSUED_AFTER: "${JWT_ISSUED_AFTER:-0}"
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.7@sha256:81a9ca54f7679a22e18d5098f2bd87ff9985c2a67ac71630d2a2fa1ca1bf0e68
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: incendios
+      POSTGRES_USER: incendios_migracion
+      POSTGRES_PASSWORD: ${PG_MIGRATION_PASSWORD:?Configura PG_MIGRATION_PASSWORD}
+      PG_RUNTIME_PASSWORD: ${PG_RUNTIME_PASSWORD:?Configura PG_RUNTIME_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./servidor/preparar-postgres.sh:/opt/incendios/preparar-roles.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "incendios_migracion", "-d", "incendios"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logs
+
+  rabbitmq:
+    image: rabbitmq:4.4.1-management@sha256:d74949457982b2e9d353f8c983f6b490b3b19b83c75209761c338df4c886fc52
+    hostname: incendios-rabbit
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: incendios_provision
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PROVISION_PASSWORD:?Configura RABBITMQ_PROVISION_PASSWORD}
+      RABBITMQ_DEFAULT_VHOST: incendios
+      RABBITMQ_PUBLISH_PASSWORD: ${RABBITMQ_PUBLISH_PASSWORD:?Configura RABBITMQ_PUBLISH_PASSWORD}
+      RABBITMQ_HEALTH_PASSWORD: ${RABBITMQ_HEALTH_PASSWORD:?Configura RABBITMQ_HEALTH_PASSWORD}
+      RABBITMQ_PERSISTENCIA_PASSWORD: ${RABBITMQ_PERSISTENCIA_PASSWORD:?Configura RABBITMQ_PERSISTENCIA_PASSWORD}
+      RABBITMQ_PROCESAMIENTO_PASSWORD: ${RABBITMQ_PROCESAMIENTO_PASSWORD:?Configura RABBITMQ_PROCESAMIENTO_PASSWORD}
+      RABBITMQ_ALERTAS_PASSWORD: ${RABBITMQ_ALERTAS_PASSWORD:?Configura RABBITMQ_ALERTAS_PASSWORD}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq
+      - ./servidor/preparar-rabbitmq.sh:/opt/incendios/preparar-roles.sh:ro
+    healthcheck:
+      test: ["CMD", "gosu", "rabbitmq", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+    logging: *logs
+
+  redis:
+    image: redis:8.4.8-alpine@sha256:ff72f74e4f471df79ed920aa8bbc35efe72ff8a1f8acdc50aad5dbb9b14a4034
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Configura REDIS_PASSWORD}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --maxmemory 64mb --maxmemory-policy allkeys-lru --save '' --appendonly no"]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logs
+
+  migrar:
+    <<: *backend
+    profiles: ["provision"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      DB_SCHEMA: incendios
+      MIGRATION_DATABASE_URL: postgresql://incendios_migracion:${PG_MIGRATION_PASSWORD:?Configura PG_MIGRATION_PASSWORD}@postgres:5432/incendios
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Configura ADMIN_PASSWORD}
+    command: ["python", "-m", "app.operacion", "migrar", "--bootstrap-admin", "--rol-runtime", "incendios_runtime"]
+
+  provisionar-rabbitmq:
+    <<: *backend
+    profiles: ["provision"]
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+    environment:
+      RABBITMQ_PROVISION_URL: amqp://incendios_provision:${RABBITMQ_PROVISION_PASSWORD:?Configura RABBITMQ_PROVISION_PASSWORD}@rabbitmq:5672/incendios
+    command: ["python", "-m", "app.operacion", "provisionar-rabbitmq"]
+
+  api:
+    <<: *runtime
+    environment:
+      <<: *entorno-runtime
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      FORWARDED_ALLOW_IPS: ${RED_DOCKER_GATEWAY:-172.30.96.1}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Configura REDIS_PASSWORD}@redis:6379/0
+      VIGILANCIA_AUTOMATICA: "${VIGILANCIA_AUTOMATICA:-1}"
+      NASA_FIRMS_MAP_KEY: ${NASA_FIRMS_MAP_KEY:-}
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    ports:
+      - "127.0.0.1:${PUERTO_API:-8001}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/ready', timeout=5).close()"]
+      interval: 5s
+      timeout: 6s
+      retries: 20
+      start_period: 10s
+
+  persistencia:
+    <<: *runtime
+    environment:
+      <<: *entorno-runtime
+      RABBITMQ_CONSUMER_URL: amqp://incendios_persistencia:${RABBITMQ_PERSISTENCIA_PASSWORD:?Configura RABBITMQ_PERSISTENCIA_PASSWORD}@rabbitmq:5672/incendios
+    command: ["python", "-m", "app.worker", "persistencia"]
+
+  procesamiento:
+    <<: *runtime
+    environment:
+      <<: *entorno-runtime
+      RABBITMQ_CONSUMER_URL: amqp://incendios_procesamiento:${RABBITMQ_PROCESAMIENTO_PASSWORD:?Configura RABBITMQ_PROCESAMIENTO_PASSWORD}@rabbitmq:5672/incendios
+    command: ["python", "-m", "app.worker", "procesamiento"]
+
+  alertas:
+    <<: *runtime
+    environment:
+      <<: *entorno-runtime
+      RABBITMQ_CONSUMER_URL: amqp://incendios_alertas:${RABBITMQ_ALERTAS_PASSWORD:?Configura RABBITMQ_ALERTAS_PASSWORD}@rabbitmq:5672/incendios
+    command: ["python", "-m", "app.worker", "alertas"]
+
+volumes:
+  postgres:
+  rabbitmq:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${RED_DOCKER_CIDR:-172.30.96.0/24}
+          gateway: ${RED_DOCKER_GATEWAY:-172.30.96.1}

@@ -102,4 +102,4 @@ No elimine volúmenes ni bases existentes desde esta guía.
 
 ## Preparación para Cloudflare
 
-El frontend está preparado para Cloudflare Pages. La API, los consumidores y los servicios de datos necesitan un servidor permanente y una dirección HTTPS accesible desde Pages. La configuración de publicación y las comprobaciones posteriores están en la [guía de despliegue Cloudflare](../operacion/DESPLIEGUE-CLOUDFLARE.md). Todavía no se ha verificado una URL pública.
+Cloudflare Pages sirve el frontend en `incendios-eda-peru.pages.dev`. La API y los consumidores necesitan una VM Linux con almacenamiento persistente y un origen HTTPS. La [guía de Azure y Cloudflare Pages](../operacion/DESPLIEGUE-AZURE.md) describe su instalación y las pruebas desde la web pública.

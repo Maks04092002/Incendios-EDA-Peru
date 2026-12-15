@@ -76,7 +76,7 @@ Requiere Docker Desktop, Python 3.12, Node.js y PowerShell. Desde la raíz de la
 
 La [guía de fuentes](operacion/README-FUENTES.md) explica la consulta automática y las claves privadas. Esta instalación usa puertos locales y no equivale a producción.
 
-Para publicar el frontend mediante Cloudflare Pages y conectar la API desde un servidor permanente, sigue la [guía de despliegue Cloudflare](operacion/DESPLIEGUE-CLOUDFLARE.md). Se necesitan un origen HTTPS de API y una cuenta/dominio de Cloudflare para publicar el sistema completo.
+El frontend usa el subdominio de Cloudflare Pages. La API requiere un origen HTTPS permanente, que puede usar el nombre DNS incluido con la máquina virtual. Consulta la [guía de Azure y Cloudflare Pages](operacion/DESPLIEGUE-AZURE.md).
 
 ## Verificación
 
@@ -96,6 +96,8 @@ La ejecución local del 8/12/2026 aprobó 102 pruebas backend con PostgreSQL/Pos
 Una comparación controlada de 30 lecturas iguales de cuatro registros redujo la media de 123.395 ms a 80.624 ms con Redis (34.66%). PostgreSQL/PostGIS ejecutó las consultas analizadas y usó los índices B-tree y GiST observados. El flujo real FastAPI → RabbitMQ → tres consumidores → PostgreSQL procesó una ingesta demo duplicada sin crear duplicados: 4 puntos, 4 evaluaciones y 1 alerta. Los detalles reproducibles, alcance y limitaciones están en [07-infraestructura/RESULTADOS-INFRAESTRUCTURA.md](07-infraestructura/RESULTADOS-INFRAESTRUCTURA.md).
 
 ## Calidad y CI
+
+El [informe final](INFORME-FINAL.md) reúne el diseño y las evidencias de la [rúbrica de entrega](08-pruebas/RUBRICA-ENTREGABLES.md).
 
 El workflow [ci.yml](.github/workflows/ci.yml) instala dependencias, usa PostGIS y Redis aislados, ejecuta Pytest, inicia una API temporal para integración Jest, compila el frontend y conserva artefactos de cobertura. El [run sobre `f5bf6bf`](https://github.com/Maks04092002/Incendios-EDA-Peru/actions/runs/46066765358) terminó correctamente. Los escenarios k6 incluyen una progresión reproducible hasta 2,000 VUs, diferenciada de la carga realmente ejecutada. Consulte [09-validacion-atributos-calidad/INFORME-FINAL.md](09-validacion-atributos-calidad/INFORME-FINAL.md).
 
