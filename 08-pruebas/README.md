@@ -4,7 +4,7 @@ Este apartado reúne la evidencia reproducible de pruebas del producto. Las prue
 
 ## Revisión vigente
 
-Consulte los [resultados del 8/12/2026](RESULTADOS-PRUEBAS.md) y el [estado del producto](../ESTADO-PRODUCTO.md) para los resultados, limitaciones y pendientes actuales. Los resultados fechados más abajo se conservan como historial y no son la cobertura actual.
+Consulte los [resultados del 8/12/2026](RESULTADOS-PRUEBAS.md), la [revisión de los 16 criterios de entrega](RUBRICA-ENTREGABLES.md) y el [estado del producto](../ESTADO-PRODUCTO.md) para los resultados, limitaciones y pendientes actuales. Los resultados fechados más abajo se conservan como historial y no son la cobertura actual.
 
 ## Ejecución local
 
@@ -22,9 +22,12 @@ $env:TEST_ADMIN_USER = 'admin'
 $env:TEST_ADMIN_PASSWORD = '<clave-de-pruebas>'
 npm run test:coverage
 npm run build
+npm run test:e2e
 ```
 
 Las pruebas Pytest crean y eliminan únicamente esquemas `test_<uuid>`. Las pruebas Jest de integración requieren una API ya iniciada sobre un esquema aislado. Si `API_BASE_URL` no está definida, esa suite se omite para permitir pruebas unitarias sin servicios externos.
+
+El recorrido Playwright requiere la API de prueba y el frontend compilado con `VITE_API_URL` apuntando a dicha API. GitHub Actions prepara ese entorno y comprueba login, consulta, exportación CSV y salida de sesión; su resultado queda pendiente de observarse después de integrar esta revisión.
 
 ## Resultados de la ejecución del 27/11/2026
 

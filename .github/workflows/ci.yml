@@ -27,6 +27,7 @@ jobs:
       TEST_ADMIN_USER: admin
       TEST_ADMIN_PASSWORD: Prueba-CI-Aislada-2026
       API_BASE_URL: http://127.0.0.1:8001
+      CORS_ORIGINS: http://127.0.0.1:4173
     services:
       postgres:
         image: postgis/postgis:16-3.7
@@ -115,12 +116,37 @@ jobs:
           cache: npm
           cache-dependency-path: 06-implementacion/frontend/package-lock.json
 
-      - name: Ejecutar Jest y compilar frontend
+      - name: Ejecutar Jest y compilar frontend para E2E
         working-directory: 06-implementacion/frontend
         run: |
           npm ci
           npm run test:coverage
-          npm run build
+          VITE_API_URL=http://127.0.0.1:8001 npm run build
+
+      - name: Instalar Chromium para Playwright
+        working-directory: 06-implementacion/frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Iniciar frontend compilado para E2E
+        working-directory: 06-implementacion/frontend
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > ../../preview-ci.log 2>&1 &
+          for intento in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat ../../preview-ci.log
+          exit 1
+
+      - name: Ejecutar flujo E2E en Chromium
+        working-directory: 06-implementacion/frontend
+        run: npm run test:e2e
+
+      - name: Compilar frontend para Cloudflare Pages
+        working-directory: 06-implementacion/frontend
+        run: |
           VITE_API_URL=https://api.cloudflare.com npm run build:cloudflare
 
       - name: Publicar reportes de pruebas
@@ -132,3 +158,5 @@ jobs:
           path: |
             08-pruebas/cobertura
             api-ci.log
+            preview-ci.log
+            06-implementacion/frontend/test-results

@@ -1,5 +1,12 @@
 # Resultados de pruebas
 
+## Revisión del 14/12/2026
+
+- Jest: 45 pruebas aprobadas, 6 omitidas y 1 suite omitida por requerir la API aislada. Cobertura frontend: 70,36 % sentencias, 63,83 % ramas, 65,54 % funciones y 76,41 % líneas.
+- `npm run build` y `npm run build:cloudflare`: compilación aprobada. Vite mantiene una advertencia de bundle del mapa mayor a 500 kB; esta ejecución no valida conectividad con una API pública.
+- Se incorporó un caso Playwright para login, navegación, descarga CSV y cierre de sesión. Playwright detecta el caso; no se ejecutó localmente porque no hay API/servicios de prueba disponibles en esta sesión. GitHub Actions queda como verificación requerida.
+- La evaluación de criterios y pendientes está en [RUBRICA-ENTREGABLES.md](RUBRICA-ENTREGABLES.md). No se completó carga k6 alta, estudio de usabilidad ni verificación de API pública.
+
 ## Revisión del 8/12/2026
 
 - Pytest: 102 pruebas aprobadas con PostgreSQL/PostGIS, Redis y RabbitMQ. Las tres pruebas AMQP utilizaron un vhost exclusivo que se eliminó al finalizar. No se midió cobertura de backend en esta ejecución; se observaron advertencias de deprecación de Starlette y Pika.
