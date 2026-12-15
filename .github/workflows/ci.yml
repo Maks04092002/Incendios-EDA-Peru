@@ -148,6 +148,25 @@ jobs:
         run: |
           VITE_API_URL=https://api.cloudflare.com npm run build:cloudflare
 
+      - name: Preparar datos sintéticos y plan SQL
+        run: |
+          mkdir -p artifacts/calidad
+          { date -u; uname -a; nproc; free -m; } > artifacts/calidad/entorno.txt
+          docker exec -i ${{ job.services.postgres.id }} psql -U incendios_ci -d incendios_ci -v ON_ERROR_STOP=1 \
+            < 09-validacion-atributos-calidad/escalabilidad/ci-datos.sql > artifacts/calidad/postgis-plan.txt
+
+      - name: Medir lecturas aisladas con k6
+        run: |
+          for vus in 1 10 50; do
+            docker run --rm --network host --user "$(id -u):$(id -g)" \
+              -e API_BASE_URL=http://127.0.0.1:8001 \
+              -e TEST_ADMIN_USER -e TEST_ADMIN_PASSWORD -e SCENARIO_VUS="$vus" \
+              -v "$PWD/09-validacion-atributos-calidad/k6:/scripts:ro" \
+              -v "$PWD/artifacts/calidad:/resultados" grafana/k6:0.54.0 \
+              run --summary-export="/resultados/k6-${vus}vu.json" /scripts/ci-lectura.js
+          done
+          docker stats --no-stream > artifacts/calidad/contenedores.txt
+
       - name: Publicar reportes de pruebas
         if: always()
         uses: actions/upload-artifact@v4
@@ -159,3 +178,4 @@ jobs:
             api-ci.log
             preview-ci.log
             06-implementacion/frontend/test-results
+            artifacts/calidad
