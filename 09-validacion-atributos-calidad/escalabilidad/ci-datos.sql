@@ -33,3 +33,9 @@ END $$;
 EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
   SELECT id, punto_id, fecha, datos FROM ci_api.registros
   WHERE tipo = 'PuntoCalorDetectado' ORDER BY fecha DESC, id LIMIT 100 OFFSET 0;
+
+EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
+  SELECT id, punto_id, fecha, datos FROM ci_api.registros
+  WHERE tipo = 'PuntoCalorDetectado'
+    AND ST_Intersects(geom, ST_MakeEnvelope(-74.95, -14.95, -74.90, -14.90, 4326))
+  ORDER BY fecha DESC, id LIMIT 100 OFFSET 0;

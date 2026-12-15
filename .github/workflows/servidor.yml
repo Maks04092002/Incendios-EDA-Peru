@@ -24,7 +24,6 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: incendios-smoke-${{ github.run_id }}-${{ github.run_attempt }}
       COMPOSE_FILE: operacion/compose.servidor.yml
-      CONFIG_PATH: ${{ runner.temp }}/incendios-servidor.env
       VIGILANCIA_AUTOMATICA: '0'
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +33,8 @@ jobs:
         run: |
           set -eu
           umask 077
+          CONFIG_PATH="$RUNNER_TEMP/incendios-servidor.env"
+          printf 'CONFIG_PATH=%s\n' "$CONFIG_PATH" >> "$GITHUB_ENV"
           for clave in PG_MIGRATION_PASSWORD PG_RUNTIME_PASSWORD RABBITMQ_PROVISION_PASSWORD \
             RABBITMQ_PUBLISH_PASSWORD RABBITMQ_HEALTH_PASSWORD RABBITMQ_PERSISTENCIA_PASSWORD \
             RABBITMQ_PROCESAMIENTO_PASSWORD RABBITMQ_ALERTAS_PASSWORD REDIS_PASSWORD ADMIN_PASSWORD; do
@@ -135,7 +136,7 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          if [ -f "$CONFIG_PATH" ]; then
+          if [ -n "${CONFIG_PATH:-}" ] && [ -f "$CONFIG_PATH" ]; then
             echo 'Servicios activos:'
             docker compose --env-file "$CONFIG_PATH" ps --services --filter status=running || true
             echo 'Servicios detenidos:'
@@ -146,7 +147,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          if [ -f "$CONFIG_PATH" ]; then
+          if [ -n "${CONFIG_PATH:-}" ] && [ -f "$CONFIG_PATH" ]; then
             docker compose --env-file "$CONFIG_PATH" down --volumes --remove-orphans
             rm -f "$CONFIG_PATH"
           fi
